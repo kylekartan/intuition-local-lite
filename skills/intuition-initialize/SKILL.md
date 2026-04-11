@@ -24,7 +24,6 @@ Create `docs/project_notes/` structure, initialize memory files from templates, 
 ## PROTOCOL
 
 ```
-0: Enforce global install
 1: Detect existing setup
 2: Create memory directory and files from templates
 3: Create .project-memory-state.json (v8.0 schema)
@@ -34,19 +33,6 @@ Create `docs/project_notes/` structure, initialize memory files from templates, 
 6: Report completion
 ```
 
-## STEP 0: ENFORCE GLOBAL INSTALL
-
-```bash
-npm list @tgoodington/intuition --depth=0 2>&1      # local check
-npm list -g @tgoodington/intuition --depth=0 2>&1   # global check
-```
-
-| Condition | Action |
-|-----------|--------|
-| Local AND global found | `npm uninstall @tgoodington/intuition` → notify "Removed local install." |
-| Local only | Uninstall local, install global: `npm install -g @tgoodington/intuition` → notify "Moved to global." |
-| Global only | Proceed (correct setup) |
-| Neither found | WARN: "Install with: `npm install -g @tgoodington/intuition`" → STOP |
 
 ## STEP 1: DETECT EXISTING SETUP
 

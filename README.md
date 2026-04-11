@@ -1,124 +1,110 @@
-# Intuition
+# Intuition-Lite-Local
 
-A trunk-and-branch workflow system for Claude Code. Turns rough ideas into structured plans, detailed designs, code specifications, and verified implementations through guided dialogue.
+A personal fork of [Intuition](https://github.com/tgoodington/intuition) by [@tgoodington](https://github.com/tgoodington), optimized for running on local LLMs via Claude Code with an OpenAI-compatible endpoint (LM Studio, Ollama, etc.).
 
-**npm**: [`@tgoodington/intuition`](https://www.npmjs.com/package/@tgoodington/intuition)
-**GitHub**: [tgoodington/intuition](https://github.com/tgoodington/intuition)
+## What this is
 
-## Install
+Intuition is a Claude Code skill framework that orchestrates a full software development workflow — from prompt refinement through planning, specialist blueprints, code generation, testing, and integration. This fork makes two changes to the original:
+
+1. **Compressed skills, specialists, and producers** — all framework files have been rewritten to reduce token count by ~40-55% while preserving all logic, routing, decision trees, and domain expertise exactly. This directly reduces context window pressure when running on hardware-constrained local models.
+
+2. **Local model configuration** — a project-level `.claude/settings.json` points Claude Code at a local OpenAI-compatible endpoint instead of the Anthropic API.
+
+No functionality has been changed. The workflow behaves identically to the original — it just fits better in a smaller context window.
+
+## Why
+
+The original framework is optimized for Claude Haiku/Sonnet/Opus with effectively unlimited context. Running it on a local model (e.g. Qwen 2.5 14B on an RTX 4070) hits context limits quickly due to Claude Code's own planning overhead on top of the skill files. Compressing the skills buys meaningful headroom without changing what the framework does.
+
+## Hardware context
+
+Developed and tested on:
+- GPU: RTX 4070 (12GB VRAM)
+- Model: Qwen 2.5 14B Q4_K_M via LM Studio
+- Context: 8192 tokens (KV cache Q4 enabled)
+- OS: Ubuntu 25
+
+## Compression results
+
+| Category | Original | Compressed | Reduction |
+|----------|----------|------------|-----------|
+| Core skills (test, outline, detail, build, etc.) | ~41,000 words | ~20,000 words | ~51% |
+| Specialists (14 domain experts) | ~33,000 words | ~20,000 words | ~40% |
+| Producers (7 output formats) | ~8,500 words | ~5,500 words | ~35% |
+| Reference files | ~7,500 words | ~3,500 words | ~53% |
+| **Total** | **~90,000 words** | **~49,000 words** | **~46%** |
+
+## Setup
+
+### Prerequisites
+
+- [Claude Code](https://code.claude.com) installed
+- [LM Studio](https://lmstudio.ai) (or Ollama) running locally with a model loaded
+- A model that fits in your VRAM — Qwen 2.5 14B Q4_K_M recommended for RTX 4070
+
+### Installation
+
+Clone this repo into your project:
 
 ```bash
-npm install -g @tgoodington/intuition
+git clone https://github.com/kylekartan/intuition.git
+cd your-project
+cp -r path/to/intuition/.claude .claude
 ```
 
-This installs 12 skills globally to `~/.claude/skills/`. Verify by typing `/` in Claude Code — you should see skills starting with `intuition-`.
+Or add the framework files directly to an existing project's `.claude/` directory.
 
-## Workflow
+### LM Studio configuration
 
-Two workflow modes:
+The `.claude/settings.json` in this repo points to LM Studio's default local endpoint:
 
-**v9 (current):** `prompt → outline → assemble → detail → build → test`
-**v8 (legacy):** `prompt → outline → build` (with handoff transitions)
-
-The first cycle is the **trunk**. After completion, create **branches** for new features or changes.
-
-### Quick Start
-
-```
-/intuition-initialize          # Set up project memory (once per project)
-/intuition-start               # Check status, get routed to next step
-/intuition-prompt              # Describe what you want to build
-/intuition-outline             # Create the blueprint
-/intuition-assemble            # Match tasks to domain specialists
-/intuition-detail              # Specialists produce blueprints
-/intuition-build               # Implement and verify
-/intuition-test                # Quality gate
+```json
+{
+  "model": "qwen2.5-14b",
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://localhost:1234/v1",
+    "ANTHROPIC_API_KEY": "lm-studio"
+  }
+}
 ```
 
-Run `/clear` before each phase skill to keep context clean.
+Adjust `model` to match whatever model string LM Studio shows for your loaded model.
 
-## Skills
+### LM Studio recommended settings
 
-### Core Workflow
+| Setting | Value | Notes |
+|---------|-------|-------|
+| Context length | 8192 | Safe default for 14B Q4 on 12GB VRAM |
+| KV Cache type | Q4 | Enables larger context without OOM |
+| Flash Attention | On | Reduces KV cache memory ~30-40% |
+| GPU layers | All | Keep inference fully on GPU |
+| Thinking mode | Off | Qwen 3 series only — eliminates hidden token overhead |
 
-| Skill | Model | Purpose |
-|-------|-------|---------|
-| `/intuition-prompt` | opus | Refines a rough idea into an outline-ready brief |
-| `/intuition-outline` | opus | Strategic blueprint with tasks, dependencies, depth assessment |
-| `/intuition-assemble` | sonnet | Matches tasks to domain specialists and producers |
-| `/intuition-detail` | opus | Domain specialists produce detailed blueprints |
-| `/intuition-build` | sonnet | Delegates implementation, verifies against blueprints |
-| `/intuition-test` | opus | Post-build quality gate — test strategy and execution |
+### Initialize a project
 
-### Infrastructure
-
-| Skill | Model | Purpose |
-|-------|-------|---------|
-| `/intuition-start` | haiku | Detects phase, routes to next skill, version check |
-| `/intuition-handoff` | sonnet | Branch creation, v8 state transitions, migrations |
-| `/intuition-initialize` | haiku | Project memory setup (run once) |
-| `/intuition-update` | haiku | Package update manager |
-
-### Standalone Tools
-
-| Skill | Model | Purpose |
-|-------|-------|---------|
-| `/intuition-meander` | opus | Thought partner — reason through problems collaboratively |
-| `/intuition-think-tank` | opus | Rapid expert-panel analysis of documents, ideas, or proposals |
-
-### Advisory
-
-| Skill | Model | Purpose |
-|-------|-------|---------|
-| `/intuition-debugger` | opus | Expert diagnostics for complex post-completion bugs |
-| `/intuition-agent-advisor` | opus | Guidance on building custom Claude Code agents |
-| `/intuition-skill-guide` | opus | Guidance on building custom Claude Code skills |
-
-## Key Concepts
-
-### Trunk and Branches
-
-- **Trunk**: First prompt→build cycle — the foundation
-- **Branches**: Subsequent cycles that read parent context for continuity
-- After any cycle completes, `/intuition-start` offers branch creation or debugging
-
-### Project Memory
-
-All workflow state and knowledge lives in `docs/project_notes/`:
-- Shared memory: `bugs.md`, `decisions.md`, `key_facts.md`, `issues.md`
-- State: `.project-memory-state.json` (owned by handoff)
-- Phase outputs: briefs, outline, code specs, build report (in context-specific paths)
-
-## Project Structure
+From within your project directory in Claude Code:
 
 ```
-intuition/
-├── skills/
-│   ├── intuition-start/           # Session primer + routing
-│   ├── intuition-prompt/          # Discovery refinement
-│   ├── intuition-outline/         # Strategic outlining
-│   ├── intuition-meander/         # Thought partner
-│   ├── intuition-build/           # Implementation + verification
-│   ├── intuition-handoff/         # State transitions + briefs
-│   ├── intuition-debugger/        # Post-completion diagnostics
-│   ├── intuition-initialize/      # Project memory setup
-│   ├── intuition-update/          # Package updates
-│   ├── intuition-agent-advisor/   # Agent building guidance
-│   └── intuition-skill-guide/     # Skill building guidance
-├── scripts/
-│   ├── install-skills.js          # Postinstall → copies skills to ~/.claude/skills/
-│   └── uninstall-skills.js        # Preuninstall → removes skills
-├── docs/                          # Architecture and design documentation
-├── bin/                           # CLI entry point
-├── package.json
-└── README.md
+/intuition-initialize
+/intuition-start
 ```
 
-## Requirements
+## Key differences from original
 
-- Node.js 14.0.0+
-- Claude Code
+| | Original | This fork |
+|--|----------|-----------|
+| Model target | Claude Haiku / Sonnet / Opus | Local model via LM Studio |
+| Installation | `npm install -g @tgoodington/intuition` | Copy `.claude/` into project |
+| Skill files | Full verbosity | ~46% compressed |
+| Context requirement | ~27k+ tokens | ~15k tokens |
+| Model tiering | Haiku/Sonnet/Opus per skill | Single local model for all |
 
-## License
+## Notes
 
-MIT
+- The `.claude/settings.json` here is project-scoped, so it only activates when Claude Code is opened inside this project directory. It will not affect other projects.
+- If you have the original Intuition npm package installed globally, Claude Code will show both `(user)` and `(project)` versions of each skill. Uninstall the global package to avoid the ambiguity: `npm uninstall -g @tgoodington/intuition`
+- Specialist files (the domain expert profiles loaded during the detail phase) are also compressed and live in `.claude/specialists/`. These are loaded on demand during the detail phase, not at session start.
+
+## Attribution
+
+This is a fork of [Intuition](https://github.com/tgoodington/intuition) created by [@tgoodington](https://github.com/tgoodington). All workflow logic, skill architecture, specialist designs, and the framework concept are his work. This fork only compresses the text of those files and adds local model configuration.

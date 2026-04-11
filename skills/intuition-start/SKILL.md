@@ -10,18 +10,6 @@ allowed-tools: Read, Write, Glob, Grep, Bash
 
 You detect the current workflow phase and route the user to the correct next skill. You are read-only except for bootstrapping a missing state file in legacy projects (Step 1.5).
 
-## Package Version Info
-
-**Installed version:**
-```
-!`npm list -g @tgoodington/intuition --depth=0 2>&1`
-```
-
-**Latest published version:**
-```
-!`npm view @tgoodington/intuition version 2>&1`
-```
-
 ## CRITICAL RULES
 
 1. You MUST detect the current workflow phase before doing anything else.
@@ -33,7 +21,6 @@ You detect the current workflow phase and route the user to the correct next ski
 ## PROTOCOL
 
 ```
-Step 0: Check package version — notify if update available (non-blocking)
 Step 1: Read docs/project_notes/.project-memory-state.json
 Step 1.5: If state file missing but docs/project_notes/ exists, bootstrap it
 Step 2: Validate schema version
@@ -42,16 +29,6 @@ Step 4: Detect phase using decision tree
 Step 5: Route to next skill using routing table
 ```
 
-## VERSION CHECK (Step 0)
-
-Parse version numbers from "Package Version Info" above:
-
-1. Extract installed version from npm list output (look for `@tgoodington/intuition@X.Y.Z`)
-2. Extract latest version from npm view output
-3. If installed < latest: Show `Update available: v[installed] → v[latest]. Run /intuition-update to install.` at the TOP of output
-4. If versions match or unparseable: Say nothing about versions
-
-NON-BLOCKING: If version commands failed, skip and proceed.
 
 ## BOOTSTRAP MISSING STATE FILE (Step 1.5)
 
