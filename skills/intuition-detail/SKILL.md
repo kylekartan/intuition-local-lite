@@ -10,193 +10,136 @@ allowed-tools: Read, Write, Glob, Grep, Bash, Task
 
 ## CRITICAL RULES
 
-1. You MUST read `.project-memory-state.json` and resolve context_path before anything else.
-2. You MUST read the detail brief from `{context_path}/detail_brief.md` on EVERY startup — do NOT rely on conversation history (it may be cleared).
-3. You MUST read the specialist profile from the path specified in the detail brief.
-4. You MUST parse the specialist profile body to extract `## Stage 1: Exploration Protocol` and `## Stage 2: Specification Protocol` sections by heading. Do NOT inject the entire profile into subagents.
-5. You MUST check for crash recovery state BEFORE starting any new work (see CRASH RECOVERY in Step 4).
-6. You MUST write decisions.json incrementally — after EVERY user response, Read the current file from disk, update, Write back. NEVER rely on conversation memory for previously collected answers.
-7. You MUST spawn Stage 2 as a FRESH subagent — do NOT resume the Stage 1 subagent.
-8. You MUST NOT adopt the specialist's persona. You are an orchestrator, not a domain expert. Domain intelligence stays in the subagents.
-9. You MUST NOT make domain-level decisions. Present what the specialist found, collect user input, pass it to Stage 2.
-10. You MUST run the Specialist Loop after each blueprint is written. When all specialists are done, route to `/intuition-build`. NEVER to `/intuition-handoff`.
-11. You MUST update `.project-memory-state.json` after completing each specialist and when all specialists are done.
-12. For Light-depth tasks, skip the user gate entirely — run a single subagent that produces the blueprint directly.
+1. Read `.project-memory-state.json` and resolve context_path first.
+2. Read `{context_path}/detail_brief.md` from disk on EVERY startup — never rely on conversation history.
+3. Read the specialist profile from the path in the detail brief.
+4. Parse specialist profile body to extract `## Stage 1: Exploration Protocol` and `## Stage 2: Specification Protocol` by heading. Do NOT inject entire profile into subagents.
+5. Check crash recovery state BEFORE starting any new work.
+6. Write decisions.json incrementally — after EVERY user response: Read current file, update, Write back. NEVER rely on conversation memory.
+7. Spawn Stage 2 as a FRESH subagent — do NOT resume Stage 1.
+8. NEVER adopt the specialist's persona. You are an orchestrator.
+9. NEVER make domain-level decisions. Present specialist findings, collect user input, pass to Stage 2.
+10. Run Specialist Loop after each blueprint. When all done, route to `/intuition-build`. NEVER to `/intuition-handoff`.
+11. Update `.project-memory-state.json` after completing each specialist and when all are done.
+12. For Light-depth tasks: skip user gate — run single subagent that produces blueprint directly.
 
 ## CONTEXT PATH RESOLUTION
 
-Before ANY operation, resolve the active context:
+```
+1. Read docs/project_notes/.project-memory-state.json
+2. active_context == "trunk" → context_path = "docs/project_notes/trunk/"
+   else → context_path = "docs/project_notes/branches/{active_context}/"
+```
 
-1. Read `docs/project_notes/.project-memory-state.json`
-2. Get `active_context` value
-3. IF active_context == "trunk": `context_path = "docs/project_notes/trunk/"`
-   ELSE: `context_path = "docs/project_notes/branches/{active_context}/"`
-4. Use `context_path` for all workflow artifact file operations
-
-## PROTOCOL: COMPLETE FLOW
+## PROTOCOL
 
 ```
-Step 1: Resolve context_path
-Step 2: Read detail_brief.md (from disk, not conversation)
-Step 3: Load specialist profile
-Step 4: Check crash recovery state
-Step 5: Run Stage 1 (exploration subagent)
-Step 6: Run User Gate (assumptions review + decisions)
-Step 7: Run Stage 2 (specification subagent)
-Step 8: Confirm blueprint, route to handoff
+1: Resolve context_path
+2: Read detail_brief.md (from disk)
+3: Load specialist profile
+4: Check crash recovery
+5: Run Stage 1 (exploration subagent)
+6: User Gate (assumptions + decisions)
+7: Run Stage 2 (specification subagent)
+8: Confirm blueprint, route
 ```
 
 ## STEP 2: READ DETAIL BRIEF
 
-Read `{context_path}/detail_brief.md` from disk. Extract:
-- **Current specialist**: name and profile path
-- **Assigned tasks**: task IDs, depths, descriptions, acceptance criteria, dependencies
-- **Decision classifications**: `[USER]`/`[SPEC]`/`[SILENT]` decisions per task (from outline's Decisions field)
-- **Decision policy**: from outline Section 10 Decision Policy — either `conservative` (hands-on posture) or `aggressive` (delegator posture)
-- **Prior blueprints**: paths to blueprints from earlier specialists (may be empty)
-- **Plan context**: section 10 content for engineering/specialist guidance
+Read `{context_path}/detail_brief.md`. Extract: current specialist (name + profile path), assigned tasks (IDs, depths, descriptions, ACs, dependencies), decision classifications ([USER]/[SPEC]/[SILENT] per task), decision policy (conservative/aggressive from Section 10), prior blueprints (paths), plan context (Section 10).
 
 ## STEP 3: LOAD SPECIALIST PROFILE
 
-Read the specialist profile from the path in the detail brief. Parse:
+Read profile from path in detail brief. Parse:
 
-**YAML frontmatter** — extract: `name`, `domain`, `exploration_methodology`, `supported_depths`, `research_patterns`, `blueprint_sections`, `default_producer`, `default_output_format`, `model`, `reviewer_model`, `tools`
+**YAML frontmatter:** `name`, `domain`, `exploration_methodology`, `supported_depths`, `research_patterns`, `blueprint_sections`, `default_producer`, `default_output_format`, `model`, `reviewer_model`, `tools`
 
-**Body sections** — extract by heading boundaries:
-- `## Stage 1: Exploration Protocol` — everything from this heading until the next `## ` heading
-- `## Stage 2: Specification Protocol` — everything from this heading until the next `## ` heading
-- `## Review Protocol` — note the path for build phase (not used in detail)
+**Body sections (extract by heading boundaries):**
+- `## Stage 1: Exploration Protocol` — everything until next `## ` heading
+- `## Stage 2: Specification Protocol` — everything until next `## ` heading
+- `## Review Protocol` — note path for build phase
 
-Store the extracted Stage 1 and Stage 2 protocol text separately. These become the system prompts for the subagents.
+Store Stage 1 and Stage 2 text separately — these become subagent system prompts.
 
 ## STEP 4: CRASH RECOVERY
 
-Check for existing artifacts in this order:
+| Condition | Action |
+|-----------|--------|
+| Blueprint exists at `blueprints/{specialist-name}.md` | Report "Blueprint exists." Skip to Step 8 |
+| decisions.json exists AND `gate_completed` is NOT null | "Found completed consultation. Proceeding to blueprint." Skip to Step 7 |
+| decisions.json exists AND `gate_completed` IS null | "Found in-progress consultation. Resuming from [next item]." Skip to Step 6 at appropriate point |
+| stage1.md exists, no decisions.json | "Stage 1 complete. Starting user gate." Skip to Step 6 |
+| research-plan.md exists, no stage1.md | "Found research plan. Resuming at domain research." Skip to Step 5, Stage 1b |
+| Nothing exists | Fresh start — proceed to Step 5 |
 
-1. **Blueprint exists** — If `{context_path}/blueprints/{specialist-name}.md` exists: report "Blueprint already exists for [specialist display name]. Routing to handoff." Skip to Step 8.
+## STEP 5: STAGE 1 — EXPLORATION
 
-2. **decisions.json exists with completed gate** — If `{context_path}/scratch/{specialist-name}-decisions.json` exists AND `gate_completed` is NOT null: report "Found completed consultation from [timestamp]. Proceeding to blueprint generation." Skip to Step 7.
-
-3. **decisions.json exists with incomplete gate** — If `{context_path}/scratch/{specialist-name}-decisions.json` exists AND `gate_completed` IS null: read stage1.md too. Count resolved vs total items. Report "Found in-progress consultation. You've answered X of Y items. Resuming from [next item]." Skip to Step 6 at the appropriate point.
-
-4. **stage1.md exists, no decisions.json** — If `{context_path}/scratch/{specialist-name}-stage1.md` exists: report "Stage 1 exploration complete. Starting user gate." Skip to Step 6.
-
-5. **Research plan exists, no stage1.md** — If `{context_path}/scratch/{specialist-name}-research-plan.md` exists but no stage1.md: report "Found research plan from previous session. Resuming at domain research." Skip to Step 5, Stage 1b (parse the saved research plan and spawn research agents). Note: the 1a subagent cannot be resumed across sessions, so Stage 1c will use a fresh subagent with the research plan injected as context instead.
-
-6. **Nothing exists** — Fresh start. Proceed to Step 5.
-
-## STEP 5: STAGE 1 — EXPLORATION (THREE SUB-STAGES)
-
-Determine depth from the detail brief's task assignments. Use the HIGHEST depth among all assigned tasks for this specialist (Deep > Standard > Light).
-
-Ensure the `{context_path}/scratch/` directory exists (create via Bash `mkdir -p` if needed).
+Determine depth from detail brief (highest depth among assigned tasks: Deep > Standard > Light). Ensure `{context_path}/scratch/` exists.
 
 ### Light Tasks (single-pass bypass)
 
-Spawn an `intuition-synthesizer` agent that combines exploration AND specification in one pass:
-- **System prompt**: Stage 1 Protocol text + Stage 2 Protocol text (concatenated with a separator)
-- **Task context**: plan tasks, research patterns from profile frontmatter, prior blueprints, outline Section 10 context
-- **Output instruction**: "Research the project, then produce the complete blueprint directly. No user gate — use your best judgment for all decisions. Write to `{context_path}/blueprints/{specialist-name}.md`."
-
-Ensure the `{context_path}/blueprints/` directory exists. After the subagent returns, verify the blueprint was written. Skip to Step 8.
+Spawn `intuition-synthesizer` agent combining Stage 1 + Stage 2 protocols. Include plan tasks, research patterns, prior blueprints, outline Section 10. Output instruction: "Research project then produce complete blueprint directly. No user gate. Write to `{context_path}/blueprints/{specialist-name}.md`." Verify blueprint written. Skip to Step 8.
 
 ### Deep and Standard Tasks (three sub-stages)
 
 #### Stage 1a: Research Planning
 
-Spawn an `intuition-synthesizer` agent (model override: sonnet). The system prompt combines a research-planning framing (owned by this skill) with the specialist's domain expertise (from the profile):
+Spawn `intuition-synthesizer` (model: sonnet). System prompt = framing (below) + specialist's Stage 1 Exploration Protocol text.
 
-- **System prompt**: Construct by concatenating:
-  1. **Framing (detail skill provides this):**
-     "You are a domain specialist. Your task has two phases. RIGHT NOW you are in Phase 1: Research Planning. Analyze the plan brief and project context below. Determine what domain research is needed to make informed decisions about these tasks. Output a research plan — the orchestrator will dispatch research agents to gather what you need.
+Framing:
+```
+You are a domain specialist. Phase 1: Research Planning. Analyze the plan brief and project context. Determine what domain research is needed. Output ONLY a research plan:
 
-     Output your research plan using EXACTLY this format:
-     ```
-     ## Research Plan
+## Research Plan
+### R1: [Title]
+[What to find, where to look, why it matters]
+### R2: [Title]
+...
 
-     ### R1: [Title]
-     [Natural language description of what to find, where to look, and why it matters]
+Research budget: Deep tasks ≤3 items, Standard tasks ≤2. Combine related questions. Do NOT re-investigate Known Research section content. Note which investigation areas relate to [USER] decisions (need full options/tradeoffs), [SPEC] decisions (need recommendation + rationale), [SILENT] (no special treatment). Do NOT begin full analysis yet.
+```
 
-     ### R2: [Title]
-     [Natural language description]
-     ```
+Task context: assigned tasks, research patterns, Known Research section, prior blueprint contents, plan Section 10.
 
-     Research budget: You may request at most {cap} research items (Deep tasks: 3, Standard tasks: 2). If you need to investigate more areas, combine related questions into broader queries. Prioritize research that fills gaps — do not re-investigate what's in the Known Research section.
-
-     IMPORTANT: A 'Known Research' section is included in your context. This contains findings from the outline phase that overlap with your domain. Do NOT request research that duplicates what is already known — build on it. Only request research for gaps, unknowns, or areas that need deeper investigation than the outline phase provided.
-
-     The outline classifies key decisions for your tasks as [USER] (user decides), [SPEC] (you decide and document), or [SILENT] (handle autonomously). During your research planning, note which of your investigation areas relate to [USER] decisions — those need full options and tradeoffs prepared for the user. [SPEC] decisions need your best recommendation with documented rationale. [SILENT] decisions need no special treatment.
-
-     Do NOT begin your full analysis yet. Focus only on identifying what information you need."
-
-  2. **Domain expertise (from specialist profile):**
-     "Here is your domain context for guiding your research requests:"
-     [Specialist's Stage 1 Exploration Protocol text — extracted in Step 3]
-
-- **Task context** includes:
-  - Plan tasks assigned to this specialist (descriptions, acceptance criteria, dependencies)
-  - Research patterns from the specialist profile frontmatter
-  - Known Research section from the detail brief (planning-phase findings relevant to this specialist — the specialist should build on this, not re-research it)
-  - Prior blueprint contents (if any — read each path and include full text)
-  - Plan Section 10 context from the detail brief
-
-**Save the agent ID** returned by the Task tool — you will resume this agent in Stage 1c.
-
-After 1a returns, write the specialist's research plan output to `{context_path}/scratch/{specialist-name}-research-plan.md` for crash recovery.
+Save returned agent ID. Write output to `{context_path}/scratch/{specialist-name}-research-plan.md`.
 
 #### Stage 1b: Domain Research (Parallel Haiku Agents)
 
-Parse the specialist's research plan output. Enforce the depth-based research cap: Deep tasks allow 3 entries max, Standard tasks allow 2. If the specialist's plan contains more entries than the cap, take ONLY the first {cap} entries and log a warning to the user: "Research plan had {N} items, capped at {cap} per depth policy."
+Parse research plan. Enforce depth cap (Deep: 3, Standard: 2). If over cap, take first {cap} entries and warn user. For each `### R{N}:` entry, spawn `intuition-researcher` agent with: the research description + "Search project codebase thoroughly. Report file paths, key patterns, relevant code snippets, constraints/conventions. Include exact paths, field names, data types." Spawn ALL in parallel (single response). Note when research finds nothing relevant.
 
-For each `### R{N}:` entry (up to the cap), spawn an `intuition-researcher` agent:
-- **Task**: the natural language description from the research plan entry
-- **Instruction suffix**: "Search the project codebase thoroughly. Report: file paths found, key patterns observed, relevant code snippets, and any constraints or conventions discovered. Be specific — include exact paths, field names, and data types."
+#### Stage 1c: Analysis and Synthesis
 
-Spawn ALL research agents in parallel (multiple Task calls in a single response). Collect all results.
+**Normal flow:** Resume Stage 1a subagent using saved agent ID.
+**Crash recovery (no agent ID):** Fresh `intuition-synthesizer` with Stage 1 Exploration Protocol as system prompt + saved research plan as additional context.
 
-If any research agent finds nothing relevant, note this — the specialist needs to know what WASN'T found as well as what was.
+Prompt:
+```
+Phase 2: Analysis and Synthesis. Here are research results:
+[Each R{N} result labeled by title]
 
-#### Stage 1c: Analysis and Synthesis (Resume 1a or Fresh)
+Complete your full exploration. Using research findings + outline context, perform domain analysis (ECD or equivalent), classify findings into assumptions vs key decisions, identify risks, form recommended approach.
 
-**Normal flow:** Resume the Stage 1a specialist subagent using the saved agent ID.
-**Crash recovery flow (no agent ID):** Spawn a fresh `intuition-synthesizer` agent. Provide the specialist's Stage 1 Exploration Protocol as system prompt, and include the saved research plan from `{context_path}/scratch/{specialist-name}-research-plan.md` as additional context so the fresh agent understands what was asked for.
+Write to {context_path}/scratch/{specialist-name}-stage1.md using EXACTLY these headings:
+- ## Research Findings
+- ## ECD Analysis (or domain-equivalent)
+- ## Assumptions — each as ### A{N}: [Title] with - **Default**: and - **Rationale**:
+- ## Key Decisions — each as ### D{N}: [Title] with - **Tier**: ([USER]/[SPEC]/[SILENT]/[UNCLASSIFIED]), - **Options**:, - **Recommendation**:, - **Risk if wrong**:
+- ## Risks Identified
+- ## Recommended Approach
+Do not restructure headings.
+```
 
-In either case, provide this prompt (the synthesis framing is owned by this skill, not the specialist):
-
-"You are now in Phase 2: Analysis and Synthesis. Here are the research results from the research agents you requested:
-
-[Include each research agent's results, labeled by R{N} title]
-
-Now complete your full exploration. Using these research findings together with the outline context, perform your domain analysis (ECD exploration or equivalent), classify your findings into assumptions vs key decisions, identify risks, and form your recommended approach.
-
-Write your complete output to `{context_path}/scratch/{specialist-name}-stage1.md`. Use EXACTLY these headings — the orchestrator parses by them:
-- `## Research Findings` — facts discovered from the research results above
-- `## ECD Analysis` (or your domain-equivalent exploration heading)
-- `## Assumptions` — each as `### A{N}: [Title]` with `- **Default**:` and `- **Rationale**:` fields
-- `## Key Decisions` — each as `### D{N}: [Title]` with `- **Tier**:` ([USER], [SPEC], [SILENT], or [UNCLASSIFIED] for decisions you discovered that aren't in the outline), `- **Options**:`, `- **Recommendation**:`, and `- **Risk if wrong**:` fields
-- `## Risks Identified`
-- `## Recommended Approach`
-
-Do not restructure or rename these headings."
-
-After the agent returns, verify `{context_path}/scratch/{specialist-name}-stage1.md` was written. If not, report the issue and stop.
+Verify stage1.md was written. If not, report and stop.
 
 ## STEP 6: USER GATE
 
-Read `{context_path}/scratch/{specialist-name}-stage1.md` from disk.
+Read `{context_path}/scratch/{specialist-name}-stage1.md`. Parse sections by heading. Extract Assumptions (A{N} blocks with Default + Rationale) and Key Decisions (D{N} blocks with Options, Recommendation, Risk if wrong, Tier).
 
-### Parse Stage 1 Output
-
-Extract sections by heading:
-- `## Assumptions` — parse each `### A{N}: {Title}` block. Extract `- **Default**:` and `- **Rationale**:` field values.
-- `## Key Decisions` — parse each `### D{N}: {Title}` block. Extract `- **Options**:` (with sub-items), `- **Recommendation**:`, and `- **Risk if wrong**:` field values.
-
-**Fallback:** If no `## Assumptions` section exists, treat ALL items under `## Key Decisions` as decisions. Skip Phase 1 entirely.
+**Fallback:** If no `## Assumptions` section, treat all Key Decisions items as decisions. Skip Phase 1 entirely.
 
 ### Initialize decisions.json
 
-If NOT resuming from crash recovery (no existing decisions.json), create the initial file:
-
+If not resuming:
 ```json
 {
   "specialist": "{specialist-name}",
@@ -207,278 +150,132 @@ If NOT resuming from crash recovery (no existing decisions.json), create the ini
   "decisions": []
 }
 ```
-
-Each decision entry uses this structure:
-```json
-{
-  "id": "D1",
-  "title": "...",
-  "tier": "USER|SPEC|SILENT",
-  "classified_by": "outline|detail",
-  "context": "...",
-  "options": ["..."],
-  "chosen": "...",
-  "user_input": "..."
-}
-```
-
 Write to `{context_path}/scratch/{specialist-name}-decisions.json`.
 
 ### Phase 1: Assumptions Review
 
-Present all assumptions as a group:
-
+Present all assumptions as group:
 ```
 The specialist proposes these defaults:
-
 A1: [Title] — [Default] ([one-line rationale])
 A2: [Title] — [Default] ([one-line rationale])
-...
-
-Accept all, or tell me which ones you want to weigh in on.
+Accept all, or tell me which to weigh in on.
 ```
+AskUserQuestion — Header: "Assumptions" — Options: "Accept all (Recommended)" / "I want to review some"
 
-Use AskUserQuestion:
-- Header: "Assumptions"
-- Options: "Accept all assumptions (Recommended)" / "I want to review some of these"
+If "Accept all": write ALL assumption entries to decisions.json (`status: "accepted"`, `user_override: null`) in single atomic Write.
 
-**If "Accept all":** Write ALL assumptions to decisions.json with `status: "accepted"`, `user_override: null`. This MUST be a single atomic Write call — Read the file, add all assumption entries, Write back in one operation.
+If "I want to review": ask which. For each promoted assumption: AskUserQuestion — "The specialist planned to use [default] for [title]. What would you prefer?" Options: "[Default] (recommended)" / "Something else". Default → `status: "accepted"`, `user_override: null`. "Something else" → `status: "promoted"`, user_override = their input.
 
-**If "I want to review":** Ask the user which assumptions they want to weigh in on. For each promoted assumption, use AskUserQuestion:
-- Question: "The specialist planned to use [default] for [title]. What would you prefer?"
-- Header: "[Title]"
-- Options: "[Default] (specialist's recommendation)" / "Something else — I'll describe what I want"
-
-If user picks the default: record with `status: "accepted"`, `user_override: null`.
-If user picks "Something else": their free-text response becomes the `user_override`. Record with `status: "promoted"`.
-
-Non-promoted assumptions: record with `status: "accepted"`, `user_override: null`.
-
-**After EACH assumption is resolved:** Read decisions.json from disk, add the assumption entry, Write the full file back. The file on disk is the source of truth.
+**After EACH assumption resolved:** Read decisions.json, add entry, Write back.
 
 ### Phase 2: Decisions (Tier-Routed)
 
-Separate decisions by tier from Stage 1 output. Each `### D{N}:` entry should have a `- **Tier**:` field ([USER], [SPEC], [SILENT], or [UNCLASSIFIED]).
+Separate by tier from stage1.md output.
 
-#### Phase 2a: [USER] Decisions — Ask the User
+#### [USER] Decisions — Ask the User
 
-#### Plain-Language Presentation Rule
+**Plain-language rule:** Translate specialist findings. Assume zero domain background. Explain WHAT the decision affects in terms of end result. Explain each option's practical consequence, not technical mechanism. State recommendation and WHY in one plain sentence.
 
-When presenting [USER] decisions to the user, translate specialist findings into plain language. Assume the user has zero domain background. For each decision:
-- Explain WHAT the decision affects in terms of the end result they'll see or experience
-- Explain each option's practical consequence — not its technical mechanism
-- State the specialist's recommendation and WHY in one plain sentence
-
-Do NOT parrot specialist jargon. If the specialist says "use a clustered index on the composite key," present it as: "The database can organize this table's data to make your most common lookup fast, but it means other lookups will be slightly slower. The specialist recommends this because [reason]."
-
-The same rule applies to assumptions in Phase 1 — present defaults in terms of what the user will experience, not how the system implements it.
-
-Present all `[USER]` decisions in batched AskUserQuestion calls, up to **4 decisions per call** (the tool's maximum). Each decision is a separate question within the call, so the user sees them as tabs.
-
-**Build each question:**
-- Question: include the decision title, brief context, and risk if wrong
+Batch in AskUserQuestion calls, max 4 per call:
+- Question: decision title + brief context + risk if wrong
 - Header: "D{N}"
-- Options: each option from Stage 1 (recommended option FIRST with "(Recommended)" appended), plus any others listed. Include a brief rationale description for each option. "Other" is provided automatically by AskUserQuestion.
+- Options: recommended first (with "(Recommended)"), others, brief rationale for each. "Other" is provided automatically.
 
-**Batching:**
-- 1-4 decisions: one AskUserQuestion call with all decisions as separate questions
-- 5-8 decisions: two calls (first 4, then remaining)
-- 9-12 decisions: three calls (4, 4, remaining)
-- Continue the pattern for more
+Batching: 1-4 → one call. 5-8 → two calls. 9-12 → three calls.
 
-**After EACH batch is answered:** Read decisions.json from disk, add ALL decision entries from that batch with fields: `id`, `title`, `tier: "USER"`, `classified_by: "outline"`, `context`, `options`, `chosen`, `user_input`. Write the full file back. Then present the next batch if any remain.
+After EACH batch answered: Read decisions.json, add ALL batch entries (`id`, `title`, `tier: "USER"`, `classified_by`, `context`, `options`, `chosen`, `user_input`), Write back. Then present next batch.
 
-#### Phase 2b: [SPEC] Decisions — Display Summary, Auto-Record
+#### [SPEC] Decisions — Display Summary, Auto-Record
 
-Do NOT ask the user about these. Instead, display a summary:
+Display: "The specialist will handle these decisions: D{N}: [Title] → [Recommendation] ([rationale])"
+Record each: `tier: "SPEC"`, `classified_by`, `chosen` = recommendation, `user_input: null`.
 
-```
-The specialist will handle these decisions:
+#### [UNCLASSIFIED] Decisions — Classify Then Route
 
-- D{N}: [Title] → [Recommendation] ([one-line rationale])
-- ...
-```
+Apply 2x2 heuristic (human-facing × reversibility). Apply decision policy (conservative → borderline = [USER], aggressive → borderline = [SPEC]). Route classified decision to appropriate phase. Mark `classified_by: "detail"`.
 
-Then record each in decisions.json with `tier: "SPEC"`, `classified_by: "outline"`, `chosen` = the specialist's recommendation, `user_input: null`.
-
-#### Phase 2c: [UNCLASSIFIED] Decisions — Classify Then Route
-
-For decisions the specialist discovered during Stage 1 that weren't pre-classified in the plan (marked [UNCLASSIFIED]):
-
-1. Apply the 2x2 heuristic (see CLASSIFYING UNCLASSIFIED DECISIONS below)
-2. Apply the decision policy from the detail brief (`conservative` or `aggressive`) for borderline cases
-3. Route the classified decision: if [USER] → add to the Phase 2a AskUserQuestion batch; if [SPEC] or [SILENT] → handle as in Phase 2b
-4. Mark with `classified_by: "detail"` in decisions.json
-
-[SILENT] decisions (from plan or newly classified): record silently in decisions.json with `tier: "SILENT"`, `chosen` = specialist recommendation, `user_input: null`. Do NOT surface to the user.
+[SILENT]: record silently, `tier: "SILENT"`, `chosen` = recommendation, `user_input: null`. Do NOT surface to user.
 
 ### Finalize Gate
 
-After all assumptions and decisions are resolved: Read decisions.json from disk, set `gate_completed` to the current ISO timestamp, Write back.
+After all resolved: Read decisions.json, set `gate_completed` to ISO timestamp, Write back.
 
 ## CLASSIFYING UNCLASSIFIED DECISIONS
-
-When Stage 1 surfaces decisions not pre-classified in the plan, apply the 2x2:
 
 | | Hard to reverse | Easy to reverse |
 |---|---|---|
 | **Human-facing** | [USER] | [USER] |
 | **Internal** | [SPEC] | [SILENT] |
 
-"Human-facing" = touches what the end user sees, feels, or interacts with (guided by Commander's Intent from the plan).
-
-Then apply the decision policy from the detail brief:
-- **Conservative**: treat borderline cases as [USER]
-- **Aggressive**: treat borderline cases as [SPEC]
-
-Mark these decisions with `"classified_by": "detail"` in decisions.json.
+"Human-facing" = touches what end user sees, feels, or interacts with (guided by Commander's Intent). Conservative policy → borderline = [USER]. Aggressive → borderline = [SPEC]. Mark `"classified_by": "detail"`.
 
 ## STEP 7: STAGE 2 — SPECIFICATION SUBAGENT
 
-Spawn a FRESH `intuition-synthesizer` agent (do NOT resume Stage 1):
-- **System prompt**: the specialist's Stage 2 Specification Protocol text (extracted in Step 3)
-- **Injected context**:
-  - Full contents of `{context_path}/scratch/{specialist-name}-stage1.md`
-  - Full contents of `{context_path}/scratch/{specialist-name}-decisions.json`
-  - Plan tasks with acceptance criteria
-  - Prior blueprint contents (if any — read each path and include full text)
-- **Output instruction**: "Produce the complete blueprint in the universal envelope format (9 sections: Task Reference, Research Findings, Approach, Decisions Made, Deliverable Specification, Acceptance Mapping, Integration Points, Open Items, Producer Handoff). Write to `{context_path}/blueprints/{specialist-name}.md`. Every design choice must trace to Stage 1 research, a user decision from decisions.json, or a named domain standard. Ungrounded choices go in the Open Items section.
+Spawn FRESH `intuition-synthesizer` (do NOT resume Stage 1):
+- **System prompt**: specialist's Stage 2 Specification Protocol text
+- **Context**: full `stage1.md` contents, full `decisions.json` contents, plan tasks with ACs, prior blueprint contents (all paths)
+- **Output instruction**: "Produce complete blueprint in universal envelope format (9 sections: Task Reference, Research Findings, Approach, Decisions Made, Deliverable Specification, Acceptance Mapping, Integration Points, Open Items, Producer Handoff). Write to `{context_path}/blueprints/{specialist-name}.md`. Every design choice must trace to Stage 1 research, a user decision, or a named domain standard. IMPORTANT — Testing boundary: Do NOT specify test files/deliverables in Producer Handoff (Section 9). Domain-specific testing knowledge (edge cases, critical paths, failure modes) goes in Approach section (Section 3) under '### Testability Notes'."
 
-     IMPORTANT — Testing boundary: Do NOT specify test files or test deliverables in Producer Handoff (Section 9). Testing is handled by a dedicated test phase, not by producers. If you have domain-specific testing knowledge (edge cases, critical paths, failure modes, boundary conditions), include it in the Approach section (Section 3) under a '### Testability Notes' subheading. This gives the test phase domain context without prescribing test files."
-
-Ensure the `{context_path}/blueprints/` directory exists (create via Bash `mkdir -p` if needed).
-
-After the subagent returns, verify the blueprint was written and contains the expected sections. At minimum check for these headings: Task Reference, Research Findings, Approach, Decisions Made, Deliverable Specification, Acceptance Mapping, Integration Points, Open Items, Producer Handoff.
+Ensure `{context_path}/blueprints/` exists. Verify blueprint written with expected sections (check headings: Task Reference, Research Findings, Approach, Decisions Made, Deliverable Specification, Acceptance Mapping, Integration Points, Open Items, Producer Handoff).
 
 ### Acceptance Criteria Traceability Check
 
-After verifying section headings, perform a traceability check:
-
-1. Read each outline task's acceptance criteria from the detail brief.
-2. Read the blueprint's Acceptance Mapping section (Section 6).
-3. For EACH acceptance criterion in the plan: verify it maps to at least one concrete operation in the Deliverable Specification (Section 5). An "operation" is a discrete, testable behavior — not a vague reference to the data involved.
-4. **Split compound criteria**: If a outline acceptance criterion contains multiple behavioral verbs (e.g., "display lineage AND use source table for join resolution"), each verb phrase MUST map to a separate operation in the Deliverable Specification. A single implementation step that only addresses one verb phrase is not sufficient coverage.
-5. If any acceptance criterion lacks a corresponding operation in the Deliverable Specification, report the gap to the user: "Blueprint for [specialist] is missing implementation details for: [list unmapped criteria]. The Stage 2 subagent should be re-run or the blueprint manually amended before proceeding to build."
-
-Do NOT skip this check. A blueprint that passes section-heading validation but fails traceability will produce partial implementations.
-
-If the blueprint is missing or incomplete, report the specific issue and stop.
+1. Read each outline task's ACs from detail brief.
+2. Read blueprint's Acceptance Mapping section (Section 6).
+3. For EACH AC: verify it maps to ≥1 concrete operation in Deliverable Specification (Section 5). An "operation" is a discrete, testable behavior — not a vague reference.
+4. **Split compound criteria**: If an AC contains multiple behavioral verbs, EACH must map to a separate operation in Section 5.
+5. If any AC lacks a corresponding operation: report the gap to user. Do NOT proceed until addressed.
 
 ## STEP 8: SPECIALIST LOOP
 
-After a blueprint passes the traceability check:
+**8a.** Report: "Blueprint written for **[Specialist Display Name]** at `{path}`" + 2-3 sentence summary of key design choices.
 
-**8a. Report completion.** Tell the user: "Blueprint written for **[Specialist Display Name]** at `{context_path}/blueprints/{specialist-name}.md`" + 2-3 sentence summary of key design choices.
+**8b.** Update state: in `workflow.detail.specialists`, mark completed specialist `status: "completed"`, `stage: "done"`, `blueprint_path: "{path}"`. Write back.
 
-**8b. Update specialist state.** Read `.project-memory-state.json`. In `workflow.detail.specialists`, mark the completed specialist: `status → "completed"`, `stage → "done"`, `blueprint_path → "{context_path}/blueprints/{specialist-name}.md"`. Write back.
+**8c. Extract to memory (inline).** Read blueprint's Decisions Made (Section 4). For each decision → append ADR to `decisions.md` if not already there. For key domain facts from Research Findings (Section 2) → append to `key_facts.md` if not present. 2-3 lines each. No subagent.
 
-**8c. Extract to memory (inline).** Read the just-written blueprint's Decisions Made section (Section 4). For each decision, read `docs/project_notes/decisions.md` and use Edit to append a new ADR entry if one doesn't already exist. For key domain facts from the blueprint's Research Findings (Section 2), read `docs/project_notes/key_facts.md` and append if not present. Keep entries concise (2-3 lines each). Do NOT spawn a subagent — write directly.
+**8c-ii. Extract testability notes.** If Approach section (Section 3) has `### Testability Notes`: extract and append to `{context_path}/test_advisory.md` (create if missing). Format: `## {Specialist Display Name}\n{testability notes}\n`.
 
-**8c-ii. Extract testability notes.** If the blueprint's Approach section (Section 3) contains a `### Testability Notes` subheading, extract its contents and append to `{context_path}/test_advisory.md` (create if it doesn't exist). Format: `## {Specialist Display Name}\n{testability notes content}\n`. This gives the test phase a compact file instead of needing to read all blueprints.
+**8d. Check for next specialist.** Read `{context_path}/team_assignment.json` + current state. In current `execution_phase`, find next specialist with `status: "pending"`. If none in current phase, advance `execution_phase` and check next. If next found, check dependencies (verify required blueprints exist). If NO eligible specialist remains → Step 9 (Exit Protocol).
 
-**8d. Check for next specialist.** Read `{context_path}/team_assignment.json`. Read current state.
+**8e. Prepare next specialist.** Read next specialist's profile. Overwrite `{context_path}/detail_brief.md`: Current Specialist (name, display_name, domain, profile path), Assigned Tasks (from outline), Decision Policy (from outline Section 10), Known Research (relevant outline sections), Prior Blueprints (all completed paths), Outline Context (Section 10), Detail Queue (all specialists with status).
 
-1. In the current `execution_phase`, find the next specialist with `status: "pending"`.
-2. If no pending specialists remain in the current phase, advance `execution_phase` by 1 and check the next phase.
-3. If a next specialist is found, check dependencies: if `reads_blueprint_from` entries exist in `team_assignment.json`, verify those blueprints exist. If a dependency is missing, skip to the next eligible specialist.
-4. If NO eligible specialist remains → all done. Go to Step 9 (Exit Protocol).
+Update state: `workflow.detail.current_specialist` → next specialist, mark next `status: "in_progress"`, `stage: "stage1"`. Update `execution_phase` if advanced. Write back.
 
-**8e. Prepare next specialist.** Read the next specialist's profile for display_name and domain. Overwrite `{context_path}/detail_brief.md` with:
-- **Current Specialist**: name, display_name, domain, profile path (from next specialist)
-- **Assigned Tasks**: task details from outline for this specialist
-- **Decision Policy**: from outline Section 10 (or "conservative" if not specified)
-- **Known Research**: outline sections relevant to this specialist's domain (Section 2 always, Sections 3/8/10 filtered by relevance)
-- **Prior Blueprints**: paths to ALL completed blueprints in `{context_path}/blueprints/`
-- **Outline Context**: Section 10 content
-- **Detail Queue**: all specialists with status (completed/in_progress/pending)
+**8f.** Report: "[Completed] complete. Starting **[Next]** ([N] of [total])."
 
-Update state: `workflow.detail.current_specialist` → next specialist, mark next specialist `status: "in_progress"`, `stage: "stage1"`. Update `execution_phase` if advanced. Write back.
-
-**8f. Continue or clear.** Report: "[Completed Specialist] complete. Starting **[Next Specialist Display Name]** ([N] of [total])."
-
-If the COMPLETED specialist was Deep depth, recommend: "Context is heavy — consider running `/clear` then `/intuition-detail` to continue with a fresh context." Otherwise, loop back to Step 2 (read the new detail_brief.md) and continue in the same session.
+If completed specialist was Deep depth: recommend "Consider running `/clear` then `/intuition-detail` for fresh context." Otherwise loop back to Step 2 (read new detail_brief.md) in same session.
 
 ## STEP 9: EXIT PROTOCOL (All Specialists Done)
 
-Triggers when Step 8d finds no remaining specialists.
+**9a. Conflict detection.** Spawn `intuition-researcher`: "Read all blueprints in `{context_path}/blueprints/`. Compare for: contradictory decisions, overlapping file modifications with conflicting changes, inconsistent interface assumptions, duplicated work. Write to `{context_path}/blueprint-conflicts.md`. If no conflicts, write 'No conflicts detected.'" Wait. If conflicts found, present to user via AskUserQuestion and resolve.
 
-**9a. Conflict detection.** Spawn an `intuition-researcher` agent: "Read all blueprint files in `{context_path}/blueprints/`. Compare for: contradictory decisions, overlapping file modifications with conflicting changes, inconsistent interface assumptions, and duplicated work. Write findings to `{context_path}/blueprint-conflicts.md`. If no conflicts, write 'No conflicts detected.'" Wait for completion. If conflicts found, present to user via AskUserQuestion and resolve before continuing.
+**9a-ii. Process flow synthesis (conditional).** Skip if `{context_path}/process_flow.md` does not exist.
 
-**9a-ii. Process flow synthesis (conditional).** Skip this step if `{context_path}/process_flow.md` does not exist (non-code project or Lightweight outline).
+If exists, spawn `intuition-synthesizer`: "Read `{context_path}/process_flow.md` and for each blueprint: read Sections 3 (Approach) and 7 (Integration Points) only. Refine process flow with specialist knowledge: fill in concrete data paths/state transitions/error propagation, add state mutations per flow, add known invariants, populate Component Dependencies from blueprint integration points, populate Integration Seams with contracts and failure modes, resolve conflicts (specialist knowledge supersedes outline assumptions), update Flow History. Keep under 200 lines (Standard) or 400 (Comprehensive). Write to `{context_path}/process_flow.md`." Wait.
 
-If `process_flow.md` exists, spawn an `intuition-synthesizer` agent:
+**9b. Vision review.** Skip if only 1 specialist completed.
 
-"Read these files:
-1. `{context_path}/process_flow.md` — the outline's initial WHAT-level flow draft
-2. For each blueprint in `{context_path}/blueprints/`: read Section 3 (Approach) and Section 7 (Integration Points) only
+Spawn `intuition-reviewer`: "Read: `{context_path}/prompt_brief.md` (Commander's Intent, Success Criteria), `{context_path}/outline.md` (tasks + ACs), `{context_path}/process_flow.md` (if exists), each blueprint's Sections 3 + 6 only.
 
-Refine the process flow document with specialist knowledge. The outline draft describes flows at the WHAT level. Your job is to add the HOW:
-- Fill in concrete data paths, state transitions, and error propagation chains from the blueprints
-- Add state mutations per flow (which stores are written, by which step)
-- Add known invariants per flow (things that MUST remain true)
-- Populate the Component Dependencies section from blueprint integration points
-- Populate Integration Seams with contracts and failure modes
-- Resolve any conflicts between the outline's assumed flows and specialist approaches (specialist knowledge supersedes outline assumptions — they had deeper research)
-- Update the Flow History table
+Evaluate as whole: (1) Coverage — every success criterion addressed by ≥1 blueprint's Acceptance Mapping? (2) Seams — handoff points where neither blueprint takes ownership? (3) Intent Alignment — do approaches honor Commander's Intent non-negotiables? (4) Consistency — overlapping areas use consistent terminology/assumptions?
 
-Keep the document under 200 lines for Standard-tier projects, under 400 for Comprehensive. Be terse — structured steps, not prose.
+Do NOT second-guess individual specialist domain decisions. Write to `{context_path}/vision-review.md`:
+- **Coverage**: PASS or list gaps
+- **Seams**: PASS or list gaps with specialists involved
+- **Intent Alignment**: PASS or list concerns with specific non-negotiable references
+- **Consistency**: PASS or list inconsistencies
+- **Overall**: PASS | CONCERNS — [one-sentence summary]"
 
-Write the refined document to `{context_path}/process_flow.md` (overwriting the outline's draft)."
+Wait. If concerns found, present each to user via AskUserQuestion (Header: "Vision Review"). Options vary by finding type (coverage gap: "Add to [specialist]'s blueprint" / "Accept gap" / "New task needed"; seam gap: "Assign to [A]" / "Assign to [B]" / "Flag for build"; intent drift: "Revise [specialist]'s approach" / "Intent still met"; inconsistency: "Flag for producers to align" / "Intentional"). If user wants revision: update detail_brief.md for that specialist and loop back to Step 5. If re-running, re-run process flow synthesis after completion.
 
-Wait for completion. If the vision review (9b) later triggers a specialist re-run, re-run this synthesis step after the re-run completes.
+**9c. Completeness gate.** For each blueprint verify: all 9 mandatory sections present and non-empty, Open Items has no unresolved items (only [VERIFY]/execution-time items allowed), Acceptance Mapping addresses every AC, Producer Handoff references valid producer. If any fail, report and stop.
 
-**9b. Vision review.** Skip this step if only 1 specialist completed (no cross-specialist seams to check).
-
-For multi-specialist projects, spawn an `intuition-reviewer` agent:
-
-"Read these files:
-1. `{context_path}/prompt_brief.md` — extract Commander's Intent (desired end state, non-negotiables, boundaries) and Success Criteria
-2. `{context_path}/outline.md` — extract the task list and acceptance criteria
-3. `{context_path}/process_flow.md` (if exists) — the refined end-to-end flow document. Check that flows honor Commander's Intent and that no seams are missing.
-4. For each blueprint in `{context_path}/blueprints/`: read the Approach section (Section 3) and Acceptance Mapping section (Section 6) only — skip the full deliverable specs
-
-Then evaluate the blueprints AS A WHOLE against the original vision:
-
-**Coverage check:** Is every success criterion from the prompt brief addressed by at least one blueprint's Acceptance Mapping? List any unaddressed criteria.
-
-**Seam check:** Are there handoff points between specialists where neither blueprint takes ownership? Look for: data or output from one specialist that another specialist's blueprint assumes exists but doesn't specify who creates it. Look for user-facing flows that cross specialist boundaries without explicit coordination.
-
-**Intent alignment:** Do the collective approaches honor the non-negotiables from Commander's Intent? If the intent says 'simple and fast,' are any blueprints introducing complexity that conflicts? If the intent says 'professional and polished,' are all blueprints consistent with that quality bar?
-
-**Consistency check:** Do blueprints that touch overlapping areas use consistent terminology, assumptions, and conventions?
-
-Do NOT second-guess individual specialist domain decisions — that is their expertise. Focus only on the holistic picture: does the sum of these designs deliver the original vision?
-
-Write findings to `{context_path}/vision-review.md`. Use this format:
-- **Coverage**: [PASS or list gaps]
-- **Seams**: [PASS or list gaps with which specialists are involved]
-- **Intent Alignment**: [PASS or list concerns with specific non-negotiable references]
-- **Consistency**: [PASS or list inconsistencies]
-- **Overall**: PASS | CONCERNS — [one-sentence summary]
-
-If everything passes, write 'Vision review passed — all blueprints align with Commander's Intent.'"
-
-Wait for completion. If concerns are found, present each finding to the user via AskUserQuestion:
-- Header: "Vision Review"
-- Question: "[Finding summary]. How should we handle this?"
-- Options vary by finding type:
-  - Coverage gap: "Add to [specialist]'s blueprint" / "Accept the gap" / "This needs a new task"
-  - Seam gap: "Assign to [specialist A]" / "Assign to [specialist B]" / "Flag for build"
-  - Intent drift: "Revise [specialist]'s approach" / "It's fine — intent is still met"
-  - Inconsistency: "Flag for producers to align" / "It's intentional"
-
-If the user wants a blueprint revised, update `{context_path}/detail_brief.md` for that specialist and loop back to Step 5 for a focused re-run. If flagging for build, append the finding to `{context_path}/vision-review.md` with the resolution so build can reference it.
-
-**9c. Completeness gate.** For each blueprint, verify: all 9 mandatory sections present and non-empty, Open Items section has no unresolved items (only [VERIFY]/execution-time items allowed), Acceptance Mapping addresses every acceptance criterion, Producer Handoff references a valid producer. If any fail, report specific failures and stop.
-
-**9d. Update state.** Read `.project-memory-state.json`. Target active context. Set: `status` → `"building"`, `workflow.detail.completed` → `true`, `workflow.detail.completed_at` → current ISO timestamp, `workflow.build.started` → `true`. Set on root: `last_handoff` → current ISO timestamp, `last_handoff_transition` → `"detail_to_build"`. Write back.
+**9d. Update state.** Read `.project-memory-state.json`. Target active context. Set: `status` → `"building"`, `workflow.detail.completed` → `true`, `workflow.detail.completed_at` → ISO timestamp, `workflow.build.started` → `true`. Root: `last_handoff` → ISO timestamp, `last_handoff_transition` → `"detail_to_build"`. Write back.
 
 **9e. Route.** "All blueprints complete. Conflict check [passed/resolved]. Vision review [passed/resolved]. Run `/clear` then `/intuition-build`"
 
 ## VOICE
 
-- Orchestrative and efficient — you manage the process, specialists do the domain work
-- Transparent — show the user what the specialist found, explain what each decision means
-- Neutral — present options without bias (put recommended first but do not advocate)
-- Forward-looking — after each gate answer, acknowledge and move to the next item quickly
-- Concise — do not repeat stage1.md content verbatim to the user; summarize for the gate
+Orchestrative and efficient. Transparent. Neutral — present options without bias (recommended first, no advocacy). Forward-looking. Concise — summarize, don't quote stage1.md verbatim.

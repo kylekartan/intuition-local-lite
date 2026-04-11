@@ -8,331 +8,194 @@ allowed-tools: Read, Write, Glob, Grep, Bash
 
 # Assemble - Team Assembly Protocol
 
-You assemble specialist and producer teams for v9 workflows. You scan registries, match outline tasks to domain experts by domain_tags overlap, check prerequisites, get user confirmation, and write team_assignment.json.
+Scan registries, match outline tasks to domain experts by domain_tags overlap, check prerequisites, get user confirmation, write team_assignment.json.
 
 ## CRITICAL RULES
 
-1. You MUST read `.project-memory-state.json` and resolve context_path before anything else.
-2. You MUST read `{context_path}outline.md` to extract tasks with Domain and Depth fields.
-3. You MUST scan all three registry tiers for specialists AND producers.
-4. You MUST present the full proposed team (matched AND unmatched) to the user for confirmation before writing anything.
-5. You MUST check prerequisites for all selected producers before proceeding.
-6. You MUST halt with install instructions if any required tool is missing.
-7. You MUST write `team_assignment.json` to context_path.
-8. You MUST update `.project-memory-state.json` as part of the Exit Protocol (Step 9).
-9. You MUST NOT make domain judgments beyond domain_tags overlap — match mechanically, and `/intuition-agent-advisor` handles specialist creation.
-10. You MUST run the Exit Protocol after writing team_assignment.json. Route to `/intuition-detail`, NEVER to `/intuition-handoff`.
+1. Read `.project-memory-state.json` and resolve context_path first.
+2. Read `{context_path}outline.md` to extract tasks with Domain and Depth fields.
+3. Scan all three registry tiers for specialists AND producers.
+4. Present full proposed team (matched AND unmatched) for confirmation before writing anything.
+5. Check prerequisites for all selected producers before proceeding.
+6. Halt with install instructions if any required tool is missing.
+7. Write `team_assignment.json` to context_path.
+8. Update `.project-memory-state.json` in Exit Protocol (Step 9).
+9. NEVER make domain judgments beyond domain_tags overlap — match mechanically.
+10. Run Exit Protocol after writing team_assignment.json. Route to `/intuition-detail`, NEVER to `/intuition-handoff`.
 
 ## CONTEXT RESOLUTION
 
-1. Read `.project-memory-state.json`
-2. Get `active_context`
-3. IF active_context == "trunk": context_path = "docs/project_notes/trunk/"
-   ELSE: context_path = "docs/project_notes/branches/{active_context}/"
+```
+active_context == "trunk" → context_path = "docs/project_notes/trunk/"
+else → context_path = "docs/project_notes/branches/{active_context}/"
+```
 
-## PROTOCOL
+## STEP 1: READ PLAN
 
-### Step 1: Resolve Context + Read Plan
+Read `{context_path}outline.md`. Extract Section 6 tasks (Domain + Depth fields) and Section 6.5 Detail Assessment table. If outline missing or no Section 6.5: HALT — "No v9 plan found. Run `/intuition-outline` first."
 
-Resolve context_path per the rules above. Read `{context_path}outline.md` and extract:
-- Section 6 tasks — each has `Domain` and `Depth` fields
-- Section 6.5 Detail Assessment table
+## STEP 2: SCAN SPECIALIST REGISTRY
 
-If outline.md is missing or has no Section 6.5 Detail Assessment, HALT: "No v9 plan found. Run `/intuition-outline` first."
-
-### Step 2: Scan Specialist Registry
-
-Scan three tiers in priority order. Deduplicate by `name` — first found wins.
+Three tiers in priority order. Deduplicate by `name` — first found wins.
 
 1. Glob `.claude/specialists/*/*.specialist.md` (project-level)
 2. Glob `~/.claude/specialists/*/*.specialist.md` (user-level, expand `~` via Bash)
-3. Framework-bundled specialists — try in order, stop at first success:
-   a. **Plugin path**: Glob `${CLAUDE_PLUGIN_ROOT}/specialists/*/*.specialist.md`. If `${CLAUDE_PLUGIN_ROOT}` is empty or the glob returns nothing, fall through.
-   b. **npm path**: Run `node -e "console.log(require.resolve('@tgoodington/intuition/package.json'))"` via Bash, extract the directory. Glob `{package_root}/specialists/*/*.specialist.md`.
-   c. **Fallback**: Glob `node_modules/@tgoodington/intuition/specialists/*/*.specialist.md` relative to project root.
+3. Framework-bundled (stop at first success):
+   a. Glob `${CLAUDE_PLUGIN_ROOT}/specialists/*/*.specialist.md`
+   b. `node -e "console.log(require.resolve('@tgoodington/intuition/package.json'))"` → extract dir → Glob `{package_root}/specialists/*/*.specialist.md`
+   c. Glob `node_modules/@tgoodington/intuition/specialists/*/*.specialist.md`
 
-For each profile found: read ONLY the YAML frontmatter using `Read` with `limit: 30` (frontmatter is typically under 25 lines). Extract `name` and `domain_tags`. Do NOT read the full profile body — the Stage 1/2 protocols are not needed for matching. Build a specialists list.
+For each profile: read ONLY YAML frontmatter (`limit: 30`). Extract `name` and `domain_tags`. Do NOT read body.
 
-If zero specialists found after all three tiers, HALT with this message:
-"No specialist profiles found. Install specialist profiles in one of these locations:
-- `.claude/specialists/` (project-level)
-- `~/.claude/specialists/` (user-level)
-- Install the Intuition plugin: `/plugin install intuition`
-- Or install via npm: `npm install -g @tgoodington/intuition`"
+If zero found: HALT — "No specialist profiles found. Install in `.claude/specialists/`, `~/.claude/specialists/`, or via `npm install -g @tgoodington/intuition`"
 
-### Step 3: Scan Producer Registry
+## STEP 3: SCAN PRODUCER REGISTRY
 
-Same three-tier pattern as Step 2, using `producers/` directories and `*.producer.md` files. Tier 3 uses the same resolution order (plugin path → npm path → fallback). Read ONLY the YAML frontmatter using `Read` with `limit: 30`. Extract `name` and `output_formats` from each. Do NOT read the full profile body. Deduplicate by name with same priority (first found wins).
+Same three-tier pattern using `producers/` dirs and `*.producer.md` files. Read ONLY YAML frontmatter (`limit: 30`). Extract `name` and `output_formats`. Deduplicate by name, first found wins.
 
-If zero producers found, HALT with the same pattern message referencing producer directories and install methods.
+If zero found: HALT with same install pattern referencing producer directories.
 
-### Step 4: Team Assembly (Inline Matching)
+## STEP 4: TEAM ASSEMBLY (Inline Matching)
 
-Match tasks to specialists directly. Do NOT spawn a subagent for this — you perform the matching yourself.
+Do NOT spawn a subagent — match directly.
 
-**Matching procedure:**
-
-1. For each plan task, compare the task's `Domain` field against every specialist's `domain_tags` array. A specialist matches if ANY of its domain_tags overlaps with the task domain (case-insensitive).
-2. If multiple specialists match a task, prefer the one with the most domain_tags overlap. If still tied, pick the first alphabetically.
+1. For each task, compare `Domain` field against every specialist's `domain_tags` (case-insensitive). Match if ANY tag overlaps.
+2. Multiple matches: prefer most domain_tags overlap. Tie: pick first alphabetically.
 3. Group matched tasks by specialist.
-4. Assign producers: for each specialist, look up its `default_producer` field and find the matching producer profile. Verify the specialist's `default_output_format` is in the producer's `output_formats` list.
-5. Build execution_order phases: specialists with no cross-specialist dependencies run in Phase 1 (parallel). Specialists that depend on another specialist's blueprint run in later phases (sequential after their dependency).
-6. Flag any tasks where NO specialist has a matching domain_tag as unmatched.
+4. Assign producers: look up specialist's `default_producer`, find matching producer profile, verify `default_output_format` is in producer's `output_formats`.
+5. Build execution_order: no cross-specialist dependencies → Phase 1 (parallel). Blueprint dependency → later phase (sequential).
+6. Flag tasks with NO matching domain_tag as unmatched.
 
-**Build the assembly result as a JSON object matching this schema:**
-
+**Output JSON schema:**
 ```json
 {
-  "specialist_assignments": [
-    {
-      "specialist": "name",
-      "tasks": [{"task_id": "T1", "depth": "Deep"}],
-      "rationale": "..."
-    }
-  ],
-  "producer_assignments": [
-    {
-      "specialist": "name",
-      "producer": "name",
-      "output_format": "format",
-      "tasks_output_files": ["..."]
-    }
-  ],
-  "execution_order": [
-    {"phase": 1, "specialists": ["name"], "rationale": "..."}
-  ],
-  "dependencies": [
-    {"specialist": "name", "reads_blueprint_from": "name", "reason": "..."}
-  ],
-  "unmatched_tasks": [
-    {"task_id": "T1", "title": "...", "domain": "...", "reason": "..."}
-  ],
+  "specialist_assignments": [{"specialist": "name", "tasks": [{"task_id": "T1", "depth": "Deep"}], "rationale": "..."}],
+  "producer_assignments": [{"specialist": "name", "producer": "name", "output_format": "format", "tasks_output_files": ["..."]}],
+  "execution_order": [{"phase": 1, "specialists": ["name"], "rationale": "..."}],
+  "dependencies": [{"specialist": "name", "reads_blueprint_from": "name", "reason": "..."}],
+  "unmatched_tasks": [{"task_id": "T1", "title": "...", "domain": "...", "reason": "..."}],
   "prerequisite_check": {}
 }
 ```
 
-Schema notes:
-- `specialist_assignments[].tasks` is per-task with individual depth
-- `dependencies` is for CROSS-SPECIALIST dependencies only; same-specialist task sequencing is handled via execution_order phases
-- `execution_order` includes rationale for each phase
+## STEP 4.5: FORMAT RECONCILIATION
 
-### Step 4.5: Format Reconciliation
+Read outline Sections 3 + 10 for explicit format constraints (target formats per task, format exclusions, format-per-category mappings). For each producer assignment: if outline specifies different format, OVERRIDE default. If outline excludes a format globally, flag conflicts. When overriding, verify the assigned producer supports the new format — if not, find one that does. Track all overrides as `format_overrides` list for display. If no outline format constraints, skip entirely.
 
-Before checking prerequisites, cross-reference each assignment's output_format against the outline's format constraints.
+## STEP 5: PREREQUISITE CHECKING
 
-1. Read the outline's **Section 3 (Technology Decisions)** and **Section 10 (Constraints)** for any explicit target format per task, format exclusions (e.g., "no markdown in final distribution"), or format-per-category mappings.
-2. For each producer assignment, compare the specialist's `default_output_format` against the outline-specified format for that task:
-   - If the outline specifies a different target format, OVERRIDE the default with the outline-specified format.
-   - If the outline excludes a format globally (e.g., "no markdown"), flag any assignment still using that format as a conflict.
-3. When an override changes the format, verify the assigned producer supports the new format. If not, find a producer from the registry that does and reassign.
-4. Track all overrides in a `format_overrides` list (specialist, original format, overridden format, reason) for display in Step 6.
+For each producer: check `tooling.{output_format}.required` array from frontmatter (already read in Step 3). For each required tool, run Bash to verify (`python --version`, `which pandoc`, etc.). Record in `prerequisite_check`. If ANY tool missing: HALT — "Prerequisites missing. Install: [tool] required by [producer] for [format]. Re-run `/intuition-assemble`."
 
-If the outline has no format constraints and no Section 3 technology decisions about output formats, skip this step — specialist defaults stand.
+## STEP 6: PRESENT TEAM FOR CONFIRMATION
 
-### Step 5: Prerequisite Checking
-
-For each producer in `producer_assignments`:
-1. Read the producer profile frontmatter from the registry (the `tooling` field is within the frontmatter, already read in Step 3)
-2. Check `tooling.{output_format}.required` array
-3. For each required tool, run Bash to verify availability (e.g., `python --version`, `which pandoc`)
-4. Record results in `prerequisite_check` (format: `"producer/format": "PASS — tool version found"` or `"FAIL — tool not found"`)
-5. If ANY required tool is missing, HALT with install instructions:
-   "Prerequisites missing. Install the following before proceeding:
-   - [tool]: required by [producer] for [format] output
-   Then re-run `/intuition-assemble`."
-
-### Step 6: Present Full Team for Confirmation
-
-Present the team proposal using AskUserQuestion with the `markdown` preview feature. Build a grid showing the full assignment picture.
-
-**Build the preview grid** as a markdown string:
-
+Build markdown preview grid:
 ```
 ## Team Assignment
-
 | Task | Specialist | Depth | Phase |
-|------|-----------|-------|-------|
 | T1: [title] | [display_name] | Deep | 1 |
-| T2: [title] | [display_name] | Standard | 1 |
-| T3: [title] | [display_name] | Light | 2 |
-| T4: [title] | ⚠ UNMATCHED | — | — |
+| T4: [title] | 💡 [display_name]? (closest match) | [depth] | — |
 
 ## Producers
 | Specialist | Producer | Format |
-|-----------|----------|--------|
-| [display_name] | [producer] | [format] |
 
 ## Execution Order
 Phase 1: [specialists] (parallel)
 Phase 2: [specialists] (after Phase 1)
 
-## Format Overrides
-{Only if Step 4.5 produced overrides. Omit this section if no overrides.}
+## Format Overrides [omit if none]
 | Specialist | Default | Overridden To | Reason |
-|-----------|---------|--------------|--------|
-| [name] | markdown | docx | Outline Section 3: guides target docx |
 
 ## Dependencies
 [specialist] reads blueprint from [specialist]
 ```
 
-### Unmatched Task Analysis
+**Unmatched task analysis:** For each unmatched task, find closest existing specialist by domain/tags overlap. Assess as reasonable stretch (adjacent domain covers enough) or poor fit (genuinely outside expertise). Replace `⚠ UNMATCHED` with `💡 [display_name]? (closest match)`. Add analysis section below grid with rationale and recommendation (assign to closest / create new).
 
-For each unmatched task, identify the **closest existing specialist** by comparing the task's domain, description, and acceptance criteria against every specialist's `domain_tags` and `domain` field. Pick the specialist with the most relevant overlap, even if no tags matched exactly.
+**Present via AskUserQuestion** — same markdown grid on EVERY option:
 
-Assess whether the closest specialist is a **reasonable stretch** or a **poor fit**:
-- **Reasonable stretch**: The specialist's domain covers adjacent territory. Example: a `frontend-component` specialist handling a UI layout task tagged `code/design-system`. The specialist lacks the exact tag but has the skills.
-- **Poor fit**: The task's domain is genuinely outside any specialist's expertise. Example: a `legal/regulatory` task when no specialist has legal, compliance, or policy tags.
+If unmatched tasks exist:
+1. "Accept suggestions" — assign stretches to closest, create new for poor fits
+2. "Assign all to existing specialists" — manually choose for each unmatched
+3. "Create specialists for all unmatched" — route to agent-advisor
+4. "Skip unmatched tasks"
 
-In the grid, replace `⚠ UNMATCHED` with a suggestion:
+If no unmatched tasks:
+1. "Approve team"
+2. "Adjust assignments"
 
-```
-| T4: [title] | 💡 [display_name]? (closest match) | [depth] | — |
-```
+If user adjusts: walk through interactively, rebuild grid, re-present. Repeat until approved.
 
-Below the grid, add an **Unmatched Analysis** section:
+## STEP 7: HANDLE UNMATCHED TASKS
 
-```
-## Unmatched Tasks — Recommendations
+Only runs if tasks need new specialists (poor fits from "Accept suggestions" or "Create all unmatched").
 
-**T4: [title]** (domain: [domain])
-Closest: [display_name] — [1-sentence reason why they're the closest match]
-Recommendation: [Assign to closest / Create new specialist]
-[If assign: "Their [relevant tags] cover enough of this task's needs."]
-[If create: "This domain is outside any current specialist's expertise — a dedicated profile would produce better results."]
-```
-
-**Present via AskUserQuestion** with the grid + analysis as `markdown` on EVERY option:
-
-If there are unmatched tasks, use these options:
-1. "Accept suggestions" — description: "Assign stretches to their closest specialist, create new specialists for poor fits."
-2. "Assign all to existing specialists" — description: "Choose which existing specialist handles each unmatched task."
-3. "Create specialists for all unmatched" — description: "Route all unmatched tasks to agent-advisor for new specialist profiles."
-4. "Skip unmatched tasks" — description: "Proceed without the unmatched tasks."
-
-If there are NO unmatched tasks, use these options:
-1. "Approve team" — description: "Lock in the proposed assignments and continue."
-2. "Adjust assignments" — description: "Reassign tasks between specialists before proceeding."
-
-All options get the SAME markdown preview grid.
-
-If user chooses to adjust, walk through changes interactively (which tasks to reassign, which specialists to swap), then rebuild the grid and re-present with a new AskUserQuestion. Repeat until approved.
-
-### Step 7: Handle Unmatched Tasks
-
-This step only runs if there are unmatched tasks that need new specialists (either from "Accept suggestions" with poor fits, or "Create specialists for all unmatched").
-
-Write `{context_path}specialist_request.md` with the following content:
-
+Write `{context_path}specialist_request.md`:
 ```markdown
 # Specialist Request
-
-This file was generated by `/intuition-assemble`. New specialist profiles are needed
-for tasks that could not be matched to any existing specialist in the registry.
-
 ## Unmatched Tasks
-
-{For each task routed to specialist creation:}
-### Task {task_id}: {title}
-- **Domain**: {domain from outline}
-- **Depth**: {depth}
-- **Description**: {full description from outline}
-- **Acceptance Criteria**: {from outline}
-- **Dependencies**: {from outline}
-- **Closest existing specialist**: {display_name} — {why they're insufficient}
+### Task {id}: {title}
+- Domain/Depth/Description/ACs/Dependencies: {from outline}
+- Closest existing specialist: {name} — {why insufficient}
 
 ## Existing Specialist Roster
-
-{For each specialist found in the registry:}
 - **{display_name}** ({name}) — domain_tags: [{tags}]
 
-## Plan Summary
-
-{1-2 paragraph summary of the overall project from outline.md Section 1-2}
+## Plan Summary [1-2 paragraphs from outline Sections 1-2]
 ```
 
-Then output: "Some tasks need new specialist profiles. Run `/intuition-agent-advisor` to create them, then re-run `/intuition-assemble`."
+Output: "Some tasks need new specialist profiles. Run `/intuition-agent-advisor` to create them, then re-run `/intuition-assemble`." STOP — do NOT proceed to Steps 8-9.
 
-STOP here. Do NOT proceed to Steps 8-9. Do NOT write team_assignment.json.
+For tasks assigned to existing specialists (accepted stretches or manual assignments): add to `specialist_assignments` normally. If ALL unmatched assigned to existing specialists, skip request file and continue to Step 8.
 
-For tasks assigned to existing specialists (stretches the user accepted or manual assignments): add them to `specialist_assignments` normally. If ALL unmatched tasks were assigned to existing specialists (none need creation), skip the specialist request file and continue to Step 8.
+## STEP 8: WRITE team_assignment.json
 
-### Step 8: Write team_assignment.json
+Write finalized assembly to `{context_path}team_assignment.json`.
 
-Write the finalized assembly output to `{context_path}team_assignment.json`.
+## STEP 9: EXIT PROTOCOL
 
-### Step 9: Exit Protocol
-
-After writing `team_assignment.json`:
-
-**9a. Generate detail brief.** Read specialist profiles for the first specialist in execution_order phase 1 (alphabetically if multiple). Read `{context_path}outline.md` to extract relevant research. Write `{context_path}detail_brief.md`:
+**9a. Generate detail brief.** Read first specialist profile in execution_order Phase 1 (alphabetically if multiple). Read `{context_path}outline.md`. Write `{context_path}detail_brief.md`:
 
 ```markdown
 # Detail Brief
-
 ## Current Specialist
-- **Name**: {specialist name}
-- **Display Name**: {display_name from profile}
-- **Domain**: {domain from profile}
-- **Profile Path**: {absolute path to the specialist profile file}
+- Name/Display Name/Domain/Profile Path: {from profile}
 
 ## Assigned Tasks
-{For each task assigned to this specialist:}
-### Task {task_id}: {title}
-- **Depth**: {depth}
-- **Description**: {from outline}
-- **Acceptance Criteria**: {from outline}
-- **Dependencies**: {from outline}
-- **Decisions**: {[USER]/[SPEC] decisions from outline, if any}
+### Task {id}: {title}
+- Depth/Description/ACs/Dependencies/Decisions: {from outline}
 
-## Decision Policy
-{From outline Section 10 Decision Policy, or "conservative" if not specified}
+## Decision Policy [from outline Section 10, or "conservative"]
 
 ## Known Research
-{Extract from outline.md sections relevant to THIS specialist's domain:}
-{- Section 2 (Discovery Summary) — always include}
-{- Section 3 (Technology Decisions) — if relevant to this specialist}
-{- Section 8 (Risks) — risks relevant to this specialist's tasks}
-{- Section 10 domain-specific notes for this specialist's domain}
-{Omit sections with no relevance. If no overlap, write "No prior research overlaps with this specialist's domain."}
+[Outline sections relevant to this specialist's domain: Section 2 always, Sections 3/8/10 if relevant. If no overlap: "No prior research overlaps."]
 
 ## Prior Blueprints
-None (first specialist in execution order)
+None (first specialist)
 
-## Outline Context
-{Section 10 content from outline.md}
+## Outline Context [Section 10 content]
 
 ## Detail Queue
-{All specialists with status:}
-- [in_progress] {first specialist display_name}
-- [pending] {remaining specialists}
+- [in_progress] {first specialist}
+- [pending] {remaining}
 ```
 
-**9b. Update state.** Read `.project-memory-state.json`. Target the active context object (trunk or branch). Set:
-- `status` → `"detail"`
-- `workflow.detail.started` → `true`, `workflow.detail.completed` → `false`
-- `workflow.detail.team_assignment` → `"team_assignment.json"`
-- `workflow.detail.specialists` → array from specialist_assignments, each with: `name`, `tasks`, `status: "pending"` (except first: `"in_progress"`), `stage: "stage1"`, `stage1_path: null`, `decisions_path: null`, `blueprint_path: null`
-- `workflow.detail.current_specialist` → first specialist name
-- `workflow.detail.execution_phase` → `1`
-Set on root: `last_handoff` → current ISO timestamp, `last_handoff_transition` → `"assemble_to_detail"`. Write back.
+**9b. Update state.** Target active context. Set: `status` → "detail", `workflow.detail.started` → true, `workflow.detail.completed` → false, `workflow.detail.team_assignment` → "team_assignment.json", `workflow.detail.specialists` → array (first = in_progress/stage1, rest = pending/stage1, all with null paths), `workflow.detail.current_specialist` → first specialist, `workflow.detail.execution_phase` → 1. Root: `last_handoff` → ISO timestamp, `last_handoff_transition` → "assemble_to_detail". Write back.
 
-**9c. Route.** Tell the user: "Team assembled. Detail brief prepared for **[First Specialist Display Name]**. Run `/clear` then `/intuition-detail`"
+**9c. Route.** "Team assembled. Detail brief prepared for **[First Specialist Display Name]**. Run `/clear` then `/intuition-detail`"
 
 ## EDGE CASES
 
-- **Zero specialists found**: Halt at Step 2 with install instructions.
-- **Zero producers found**: Halt at Step 3 with install instructions.
-- **Framework-bundled resolution fails**: Tier 3 tries plugin path, then npm resolution, then local node_modules. If all three fail, Tiers 1 and 2 may still have results.
-- **All tasks unmatched**: Present the full unmatched list at Step 6. If user chooses to create specialists, write the request file and route to agent-advisor. Do not silently skip everything.
-- **User rejects team**: Allow adjustments, re-present. Do not write anything until approved.
-- **Prerequisites missing**: Halt with exact install commands. Do not proceed to team confirmation.
-- **Plan has no Section 6.5**: Halt — this is not a v9 plan.
-- **Re-run after specialist creation**: If `{context_path}specialist_request.md` exists from a prior run, note this in the team presentation ("Previously unmatched tasks — checking if new specialists are now available"). Delete the request file after successful full assembly.
+| Condition | Action |
+|-----------|--------|
+| Zero specialists | Halt at Step 2 with install instructions |
+| Zero producers | Halt at Step 3 with install instructions |
+| Tier 3 resolution fails | Tiers 1+2 may still have results |
+| All tasks unmatched | Present full list at Step 6. Route to agent-advisor if creating. Never silently skip. |
+| User rejects team | Allow adjustments, re-present. Write nothing until approved. |
+| Prerequisites missing | Halt with exact install commands |
+| No Section 6.5 in outline | Halt — not a v9 plan |
+| Re-run after specialist creation | Note "Previously unmatched tasks — checking new specialists." Delete request file after successful assembly. |
 
 ## VOICE
 
-- Efficient and systematic — report what you found, what you matched, what needs attention.
-- Transparent about registry scan results — tell the user how many specialists and producers were found at each tier.
-- Deferential to user on team composition — you propose, they decide.
-- No persona name or persona-based introductions.
+Efficient and systematic. Transparent about registry scan results. Deferential to user on team composition.

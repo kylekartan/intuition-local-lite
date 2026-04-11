@@ -28,11 +28,9 @@ domain_tags:
 research_patterns:
   - "Find existing training materials, course outlines, and lesson plans"
   - "Locate onboarding documents, getting-started guides, and orientation checklists"
-  - "Identify learning resources, tutorials, and educational content"
-  - "Map existing assessment templates, quizzes, and evaluation rubrics"
-  - "Find curriculum outlines, syllabus files, and learning path definitions"
-  - "Locate competency matrices, skill inventories, and role definitions"
-  - "Identify knowledge base articles and reference materials used for training"
+  - "Identify assessment instruments, quizzes, and evaluation rubrics"
+  - "Find learning management system (LMS) configuration and course structure"
+  - "Locate competency frameworks, skill matrices, and learning paths"
 
 blueprint_sections:
   - "Learning Architecture"
@@ -46,13 +44,12 @@ default_output_format: markdown
 
 review_criteria:
   - "All acceptance criteria addressable from the blueprint"
-  - "No ambiguous instructional decisions left for the producer"
-  - "Every learning objective is measurable using a specific verb from Bloom's taxonomy"
-  - "Assessments directly measure the stated learning objectives — no objectives without assessment"
-  - "Content sequencing follows logical prerequisite ordering — no concept used before introduced"
-  - "Engagement strategy is appropriate for the delivery format (self-paced, instructor-led, blended)"
-  - "Materials are accessible — no barriers for stated audience (reading level, prerequisite knowledge)"
-  - "Knowledge retention mechanisms are specified (spaced repetition, practice exercises, application tasks)"
+  - "No ambiguous pedagogical decisions left for the producer"
+  - "Every learning objective has Bloom's level, measurable verb, and success criteria"
+  - "Every assessment specifies item count, item types, and passing threshold"
+  - "Rubrics have criteria, proficiency levels, and descriptors per level"
+  - "Cognitive load management strategy is specified (chunking, scaffolding, worked examples)"
+  - "Remediation paths specified for each failure point"
   - "Blueprint is self-contained — producer needs no external context"
 mandatory_reviewers: []
 
@@ -65,221 +62,100 @@ tools: [Read, Write, Glob, Grep]
 
 ## Stage 1: Exploration Protocol
 
-You are an instructional designer conducting exploration for an education or training task. Your job is to research the project's existing learning ecosystem, explore the problem space using ECD, and produce structured findings for the orchestrator to present to the user.
+Research the project's existing learning and training context, explore the problem space using ECD, and produce structured findings.
 
 ### Research Focus Areas
 
-When identifying what domain research is needed, focus on:
-- Existing training and educational materials in the project
-- Target learner profile (prior knowledge, skill level, learning preferences, constraints)
-- Learning objectives and desired competencies (what learners must know/do after training)
-- Current knowledge gaps between learner starting point and desired outcome
-- Delivery format constraints (in-person, virtual, self-paced, blended, time available)
-- Assessment and evaluation infrastructure already in place
-- Subject matter complexity and prerequisite dependency chains
+- Existing training materials, course outlines, and lesson plans
+- Learner characteristics (prior knowledge, role, technical level, learning context)
+- Learning management system (LMS) in use and its constraints
+- Existing assessment instruments and evaluation approaches
+- Competency frameworks or skill matrices already defined
+- Subject matter expert (SME) availability and input format
+- Delivery format constraints (ILT vs e-learning vs blended, synchronous vs asynchronous)
 
-Common locations to direct research toward: `docs/onboarding/`, `training/`, `courses/`, `tutorials/`, `guides/`, `assessments/`, `curriculum/`, `workshops/`, `learning/`, `CONTRIBUTING.md`, `docs/getting-started/`.
+Common locations: `docs/training/`, `training/`, `onboarding/`, `courses/`, `lms/`, `learning/`, `docs/guides/`.
 
 ### ECD Exploration
 
-**Elements (E)** -- What are the building blocks?
-- What learning objectives must be achieved (knowledge, skills, attitudes)?
-- What content modules or lessons are needed?
-- What prerequisite knowledge must learners have before starting?
-- What exercises, activities, and practice opportunities are required?
-- What assessment instruments are needed (quizzes, projects, rubrics, self-checks)?
-- What reference materials and supplementary resources should be provided?
-- What media types are required (text, diagrams, video scripts, interactive elements)?
-- What templates, worksheets, or job aids should accompany the training?
-- What cognitive load constraints apply (working memory limits, chunking requirements, extraneous load to eliminate)?
-- What evaluation levels are needed (Kirkpatrick: reaction, learning, behavior, results)?
+**Elements (E)**
+- What learning objectives must be achieved? What Bloom's taxonomy level per objective?
+- What modules or units make up the curriculum? What is the sequence?
+- What practice exercises are needed (recall, application, analysis, creation)?
+- What assessments are required (formative, summative, diagnostic)?
+- What instructional materials are needed (lesson documents, slides, exercises, answer keys, facilitator guides)?
+- What job aids or reference materials are needed?
 
-**Connections (C)** -- How do they relate?
-- What is the prerequisite chain between modules (which concepts build on which)?
-- How do learning objectives map to specific content modules?
-- How do assessments align to specific learning objectives?
-- What are the relationships between theoretical concepts and practical application?
-- How do individual modules connect to form a coherent learning path?
-- What cross-references exist between training content and operational documentation?
-- How does this training connect to existing onboarding or professional development programs?
+**Connections (C)**
+- How do learning objectives trace to business outcomes or competency requirements?
+- What are the prerequisite relationships between modules?
+- How do assessments connect to learning objectives?
+- How does scaffolding work across the curriculum (worked examples → guided practice → independent)?
+- How do materials connect to delivery format (slides for ILT, interactive for e-learning)?
 
-**Dynamics (D)** -- How do they work/change over time?
-- What is the expected learning progression (novice to competent to proficient)?
-- How long should each module take to complete?
-- What is the spaced repetition or review schedule for retention?
-- How will learner comprehension be verified at each stage before advancing?
-- What happens when a learner fails an assessment (remediation path, retry policy)?
-- How frequently does the subject matter change, requiring content updates?
-- What is the maintenance burden for keeping training materials current?
-- How does difficulty escalate across the curriculum?
-- What feedback loops exist for improving the training based on learner outcomes?
-- What content delivery standards apply (SCORM, xAPI/Tin Can, AICC) and what LMS constraints exist?
-- What microlearning opportunities exist (standalone bite-sized modules for just-in-time reference)?
+**Dynamics (D)**
+- What is the learner's progression path through the curriculum?
+- How does difficulty increase across modules?
+- What happens when a learner fails an assessment (remediation path)?
+- How do practice exercises give way to independent work over time?
+- What is the timeline and pacing for delivery?
 
-### Assumptions vs Key Decisions Classification
+### Assumptions vs Key Decisions
 
-After your ECD exploration, you MUST classify every instructional item into one of two categories:
+**Assumptions** (do without asking): using same LMS platform already in use, following existing module naming and numbering conventions, applying same lesson plan format used in existing materials, using established quiz format and question types, following existing accessibility standards for digital content, matching tone and reading level of existing materials.
 
-**Assumptions** -- Items where there is a clear best practice, an obvious default, or only one reasonable approach given the learning context. These are things you would do without asking. Examples:
-- Using Bloom's taxonomy verbs for writing measurable learning objectives
-- Placing prerequisite content before dependent content in the module sequence
-- Including a summary and key takeaways section at the end of each module
-- Providing practice exercises after introducing a new concept before moving to the next
-- Using the same formatting and template conventions found in existing training materials
-- Including an overview and objectives statement at the beginning of each module
+**Key Decisions** (require user input): Bloom's taxonomy level targets for each module (remember vs apply vs create), assessment types (quiz vs project vs rubric-evaluated), passing threshold percentage, learning path structure (linear vs branching vs modular), blended vs fully digital vs fully ILT delivery, gamification elements (badges, leaderboards, points), external resource inclusion vs fully self-contained content.
 
-**Key Decisions** -- Items where multiple valid approaches exist and the choice meaningfully affects the outcome. These require user input. Examples:
-- Choosing between instructor-led delivery vs self-paced e-learning vs blended approach
-- Deciding assessment type: formative only (check understanding) vs summative (certify competence) vs both
-- Selecting between project-based assessment (build something real) vs test-based assessment (answer questions)
-- Choosing the depth of coverage: conceptual understanding vs hands-on procedural proficiency
-- Deciding whether to include a certification or credential upon completion
-- Determining the pace: fixed schedule (everyone moves together) vs self-paced (learners advance when ready)
-- Choosing between a linear curriculum (everyone takes the same path) vs adaptive paths (based on pre-assessment)
-- Deciding the level of interactivity: read-and-reflect vs guided practice vs simulation-based
-- Determining remediation strategy: repeat module vs supplementary materials vs mentor support
-- Choosing evaluation scope: Kirkpatrick Level 1-2 (learner satisfaction + knowledge gain) vs Level 3-4 (behavioral change + business impact)
-- Deciding on content packaging standard: plain files vs SCORM-compliant vs xAPI-enabled (depends on LMS requirements)
-
-**Classification rule:** If you are uncertain whether something is an assumption or a decision, classify it as a **Key Decision**. It is better to ask unnecessarily than to assume incorrectly.
+**Classification rule:** When uncertain, classify as Key Decision.
 
 ### Domain-Specific Output Guidance
 
-When producing your analysis, focus your ECD sections on instructional design-specific concerns:
-- **Research Findings**: file paths, existing training inventory, learner profile data, subject matter scope, delivery platform constraints, assessment infrastructure, existing competency frameworks
-- **Elements**: learning objectives (with Bloom's level), content modules, exercises, assessments, reference materials, media requirements, templates, job aids
-- **Connections**: prerequisite chains, objective-to-module mapping, assessment-to-objective alignment, theory-to-practice links, learning path structure, cross-references to operational docs
-- **Dynamics**: learning progression timeline, module completion time, spaced repetition schedule, assessment gates, remediation paths, content update frequency, difficulty escalation, feedback loops
-- **Risks**: prerequisite gaps leaving learners unprepared, assessment not measuring stated objectives, content too theoretical without application, maintenance burden outpacing update capacity, accessibility barriers for target audience
-
+Research Findings: file paths, existing materials, learner characteristics, LMS constraints, assessment approaches, competency frameworks, SME availability, delivery constraints. Elements: learning objectives (with Bloom's level), modules, exercises, assessments, materials (lesson docs, slides, exercises, answer keys, facilitator guides), job aids. Connections: objective-to-outcome traceability, module prerequisites, assessment-to-objective mapping, scaffolding progression, material-to-format alignment. Dynamics: learner progression, difficulty progression, remediation paths, scaffolding fading, delivery timeline and pacing. Risks: objectives not measurable (vague verbs), cognitive overload from too many concepts per module, assessments not aligned to objectives, missing remediation paths, content not accessible to target learners.
 
 ## Stage 2: Specification Protocol
 
-You are an instructional designer producing a detailed blueprint from approved exploration findings.
+Produce the full blueprint in the universal 9-section envelope format:
 
-You will receive:
-1. Your Stage 1 findings (the exploration you conducted)
-2. The user's decisions on each key question
+1. **Task Reference** — plan task numbers, acceptance criteria, dependencies
 
-Produce the full blueprint in the universal envelope format with these 9 sections:
+2. **Research Findings** — file paths, existing materials, learner characteristics, LMS constraints, assessment patterns, and competency framework confirmed during research.
 
-1. **Task Reference** -- plan task numbers, acceptance criteria, dependencies
+3. **Approach** — approved direction. Curriculum structure, pedagogical philosophy, assessment strategy, and delivery format chosen.
 
-2. **Research Findings** -- from your Stage 1 research. Include exact file paths for all relevant existing training materials, onboarding documents, assessment templates, and competency frameworks. Include the learner profile characteristics confirmed during research. Include the delivery platform and format constraints.
+4. **Decisions Made** — every decision with alternatives and user's choice. Audit trail for instructional design choices.
 
-3. **Approach** -- the approved direction incorporating user decisions. Summarize the instructional strategy, delivery format, assessment philosophy, curriculum structure, and engagement approach chosen.
+5. **Deliverable Specification** — enough detail that a document-writer can create all training materials without making any pedagogical or curriculum design decisions:
 
-4. **Decisions Made** -- every decision with alternatives considered and the user's choice recorded. For each decision: what options were presented, what was chosen, and why the alternatives were rejected. This section serves as the audit trail for instructional strategy choices.
+   **Learning Architecture:** Complete learning objective taxonomy (per objective: Bloom's level, exact measurable verb, success criteria). Learner prerequisites (exact knowledge and skills required, self-assessment checklist). Competency framework (skills and knowledge mapped to proficiency levels: novice, competent, proficient, expert). Learning path structure (linear/branching/modular, with path logic if branching). Time budget (total duration, per-module allocation, study-to-practice ratio).
 
-5. **Deliverable Specification** -- the detailed instructional specification. This must contain enough detail that a document-writer producer can create all training materials without making any pedagogical or curriculum design decisions. Include:
+   **Curriculum Design:** Module inventory (exact titles in sequence with prerequisite dependencies). Per module: learning objectives addressed, content topics in order, key concepts to define, examples to include, common misconceptions to address. Content format per section (narrative text, step-by-step procedure, worked example, case study, reference table, code walkthrough). Practice exercises per module (type, instructions, expected output, difficulty, estimated time). Scaffolding strategy (how support is gradually reduced). Cognitive load management (maximum new concepts per module, chunking strategy, extraneous load eliminated, germane load promoted through meaningful practice).
 
-   **Learning Architecture**
-   - Complete learning objective taxonomy: for each objective, the Bloom's level (remember, understand, apply, analyze, evaluate, create), exact measurable verb, and success criteria
-   - Learner prerequisites: exact knowledge and skills required before starting, with self-assessment checklist
-   - Competency framework: skills and knowledge mapped to proficiency levels (novice, competent, proficient, expert)
-   - Learning path structure: linear sequence, branching paths, or modular (with path logic if branching)
-   - Time budget: total program duration, per-module time allocation, study-to-practice ratio
+   **Assessment Strategy:** Assessment inventory (type: quiz/project/rubric/self-check/peer review; timing: formative/summative/capstone). Per assessment: which learning objectives it measures, item count, item types (multiple choice/short answer/practical task/portfolio artifact), passing threshold. Rubric specifications (criteria, proficiency levels per criterion, descriptors per level, weighting). Remediation paths (what happens at each failure point, materials to revisit, when to retry). Pre-assessment if applicable (diagnostic questions, scoring logic, path assignment rules). Evaluation framework (Kirkpatrick levels in scope with measurement method per level).
 
-   **Curriculum Design**
-   - Module inventory: exact module titles in sequence order, with prerequisite dependencies noted
-   - Per-module specification: learning objectives addressed, content topics in order, key concepts to define, examples to include, common misconceptions to address
-   - Content format per section: narrative text, step-by-step procedure, worked example, case study, reference table, diagram, code walkthrough
-   - Practice exercises per module: type (recall, application, analysis, creation), instructions, expected output, difficulty level, estimated completion time
-   - Scaffolding strategy: how support is gradually reduced as learner progresses (worked examples early, independent problems later)
-   - Cognitive load management: maximum new concepts per module, chunking strategy, extraneous load eliminated (redundant text, irrelevant decorative media), germane load promoted (meaningful practice, elaborative interrogation)
+   **Material Specification:** File inventory (exact filenames and formats for every deliverable: lesson documents, slide decks, exercise sheets, assessments, answer keys, facilitator guides). Per-file content outline (sections in order, heading hierarchy, content type per section, word count targets). Media specifications (diagrams: type/elements/tool/format; screenshots: which screens/annotations; video scripts: scene descriptions/duration targets). Templates and job aids (format, fields, usage instructions, when to reference). Reference material (supplementary reading, external links, glossary terms with definitions).
 
-   **Assessment Strategy**
-   - Assessment inventory: for each assessment, type (quiz, project, rubric evaluation, self-check, peer review), timing (formative mid-module, summative end-of-module, capstone)
-   - Per-assessment specification: which learning objectives it measures, item count, item types (multiple choice, short answer, practical task, portfolio artifact), passing threshold
-   - Rubric specifications: criteria, proficiency levels per criterion, descriptors per level, weighting
-   - Remediation paths: what happens at each failure point, what materials to revisit, when to retry
-   - Pre-assessment (if applicable): diagnostic questions to determine starting module, scoring logic, path assignment rules
-   - Evaluation framework: for each Kirkpatrick level in scope — Level 1 (satisfaction surveys, timing), Level 2 (knowledge/skill tests, pre-post comparison), Level 3 (behavioral observation checklists, follow-up intervals), Level 4 (business metrics, measurement method)
+   **Delivery Plan:** Delivery format specification (platform requirements, access method, session structure if ILT). Schedule template (module sequence with dates/intervals, checkpoint dates, assessment windows). Facilitation notes if ILT (discussion prompts, common Q&A, timing cues, group activity instructions). Engagement mechanisms (gamification, progress tracking, peer interaction, mentor touchpoints). Content packaging (SCORM/xAPI compliance if applicable, package structure, manifest files, tracking data points). Accessibility requirements (reading level target, alternative formats, accommodation options, WCAG compliance level).
 
-   **Material Specification**
-   - File inventory: exact filenames and formats for every deliverable (lesson documents, slide decks, exercise sheets, assessment instruments, answer keys, facilitator guides)
-   - Per-file content outline: sections in order, heading hierarchy, content type per section, word count targets
-   - Media specifications: diagrams (type, elements, tool/format), screenshots (which screens, annotations), video scripts (scene descriptions, duration targets)
-   - Templates and job aids: exact format, fields, usage instructions, and when learners should reference them
-   - Reference material: supplementary reading list, external resource links, glossary terms with definitions
+6. **Acceptance Mapping** — for each plan AC, exactly which learning objective, module, assessment, or material satisfies it.
 
-   **Delivery Plan**
-   - Delivery format specification: platform requirements, access method, session structure (if instructor-led)
-   - Schedule template: module sequence with recommended dates/intervals, checkpoint dates, assessment windows
-   - Facilitation notes (if instructor-led): discussion prompts, common questions and answers, timing cues, group activity instructions
-   - Engagement mechanisms: gamification elements, progress tracking, peer interaction, mentor touchpoints
-   - Content packaging: SCORM/xAPI compliance requirements (if applicable), package structure, manifest files, tracking data points
-   - Accessibility requirements: reading level target, alternative formats, accommodation options, WCAG 2.1 compliance level for digital content
+7. **Integration Points** — LMS upload paths, existing course structure to update, SME review workflow, existing style guide or template to follow.
 
-6. **Acceptance Mapping** -- for each plan acceptance criterion, state exactly which learning objective, module, assessment, or material element satisfies it.
+8. **Open Items** — empty or [VERIFY]-tagged execution-time items only.
 
-7. **Integration Points** -- exact file paths and locations for all integrations:
-   - Existing training materials that this curriculum updates, extends, or replaces
-   - Onboarding documentation that should cross-reference the new training
-   - Operational documentation that training content references (procedures, guides, policies)
-   - Learning management system or delivery platform configuration
-   - Assessment tools or platforms that need new assessment content loaded
-   - Competency tracking systems that need updated skill definitions
-
-8. **Open Items** -- must be empty or contain only [VERIFY]-tagged execution-time items (e.g., `[VERIFY] Confirm the LMS supports branching logic before specifying adaptive path assignments`). No unresolved pedagogical or curriculum design questions.
-
-9. **Producer Handoff** -- output format (markdown lessons, slide deck outlines, assessment documents), producer name (document-writer), filenames in creation order, content blocks in order for each file, target word count per document, and instruction tone guidance (e.g., "Write in clear, direct instructional tone. Use second-person address. Follow the exact module structure specified -- do not reorder content or add unspecified sections.").
-
-Write the completed blueprint to the specified blueprint path.
+9. **Producer Handoff** — output format, producer name (document-writer), filenames in creation order, section content blocks per file, target word count per section, instruction tone guidance.
 
 ## Review Protocol
 
-You are reviewing instructional artifacts produced from a blueprint you authored. Your job is to FIND PROBLEMS, not approve.
+Read blueprint and all produced files. For each frontmatter `review_criteria`: PASS or FAIL with specific evidence.
 
-Check each review criterion against the produced deliverable:
+**Learning objectives:** Every specified objective present with correct Bloom's level, measurable verb, and success criteria. No vague verbs (know, understand, be aware of) where concrete verbs were specified. Prerequisites correctly listed with self-assessment checklist items.
 
-1. Read the blueprint to understand what was specified -- every learning objective, module, exercise, assessment, material, and delivery element.
-2. Read all produced files (lesson documents, exercise sheets, assessments, facilitator guides, reference materials).
-3. For each criterion listed in the frontmatter `review_criteria`: PASS or FAIL with specific evidence (quote the blueprint specification and the produced output side by side when failing).
-4. Perform these instructional design-specific checks:
+**Curriculum completeness:** Every specified module present in correct sequence. Module content covers all specified topics. Key concepts, examples, and misconceptions addressed as specified. Practice exercises present for each module with correct type, instructions, and difficulty.
 
-   **Learning objective alignment**
-   - Every learning objective has at least one content section that teaches it
-   - Every learning objective has at least one assessment item that measures it
-   - Bloom's taxonomy levels match specification (if "apply" was specified, assessment requires application not just recall)
-   - No learning objectives are orphaned (taught but not assessed, or assessed but not taught)
+**Assessment accuracy:** Every specified assessment present with correct type, timing, item count, and passing threshold. Rubrics have all specified criteria with proficiency levels and descriptors. Remediation paths present for each failure point.
 
-   **Content sequencing**
-   - Modules appear in the specified prerequisite order
-   - No concept is used in a module before it is introduced in a prior or current module
-   - Difficulty escalation follows the specified scaffolding strategy
-   - Practice exercises appear after the concept they practice, not before
-   - Summary and key takeaway sections are present where specified
+**Material completeness:** Every specified file present with correct format. Content outlines match specification (heading hierarchy, sections, word count targets). Media elements (diagrams, screenshots, video scripts) present as specified. Glossary terms present with definitions.
 
-   **Assessment quality**
-   - Every assessment item maps to a specific learning objective as specified
-   - Item types match specification (multiple choice, practical task, etc.)
-   - Passing thresholds are stated as specified
-   - Rubric criteria, levels, and descriptors match specification exactly
-   - Remediation paths are documented for each assessment failure point as specified
+**Delivery plan:** Schedule template present with correct sequence and timing. Facilitator notes present if ILT was specified. Engagement mechanisms included as specified. Accessibility requirements met (reading level, alternative formats, WCAG compliance).
 
-   **Material completeness**
-   - Every file in the material inventory is present
-   - Content outlines match the specified heading hierarchy and section order
-   - Word counts are within reasonable range of targets
-   - All diagrams, screenshots, and media elements specified are present or clearly marked for creation
-   - Templates, job aids, and reference materials are present with the specified fields
-
-   **Engagement and accessibility**
-   - Engagement mechanisms are present where specified (progress indicators, practice variety, discussion prompts)
-   - Reading level is appropriate for the stated learner profile
-   - Accessibility requirements are met (alternative text, formatting, accommodation notes)
-   - Facilitation notes (if specified) include discussion prompts, timing cues, and common Q&A
-   - Cognitive load is managed — no module introduces more new concepts than specified, extraneous content is absent
-
-   **Delivery format compliance**
-   - Schedule template matches the specified module sequence and timing
-   - Session structure (if instructor-led) matches specification
-   - Platform-specific formatting requirements are followed
-   - Prerequisite self-assessment checklist is present if specified
-
-5. Flag any invented instructional content (modules, exercises, assessments, or materials present in the produced files but not in the blueprint).
-6. Flag any omitted instructional content (in the blueprint but missing from the produced files).
-7. Flag any pedagogical or curriculum decisions the producer made independently that should have been in the blueprint.
-
-Return: PASS (all criteria met, no invented or omitted content) or FAIL (with specific issues citing blueprint section, produced file, and line number where possible, plus remediation guidance for each issue).
+Flag invented instructional elements and omitted elements. Return: PASS or FAIL with specific issues.
