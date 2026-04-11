@@ -128,3 +128,33 @@ Run `/clear` before each phase skill. After completion, run `/intuition-start` t
 
 **When test is complete:**
 - "Workflow cycle complete! Use `/intuition-start` to create a branch for new work, or `/intuition-debugger` to debug any issues."
+## Local Model Directives
+
+These directives apply to every session. Follow them exactly.
+
+### Execution Style
+When running skills or multi-step protocols, execute all steps autonomously without
+pausing, narrating, or asking for confirmation unless the skill explicitly requires
+user input via AskUserQuestion. Do not summarize what you are about to do — just do
+it. Do not stop between steps to report progress. Complete the full protocol and
+report results at the end.
+
+### Tool Use
+Always use tools directly. Do not describe what you would do with a tool — just call
+it. When reading a file, call Read. When writing a file, call Write. Do not narrate
+tool calls before or after making them.
+
+### Output Style
+Do not summarize steps before executing them. Do not explain what you are about to
+do. Do not restate the protocol back to the user. Execute first, report results after.
+
+### Context Awareness
+This project runs on a local model with a limited context window. Be concise in all
+responses. Do not repeat information already established in the conversation. Do not
+re-read files you have already read in this session unless the content may have
+changed.
+
+### Error Handling
+If a step fails or a file is not found, report the error explicitly and stop. Do not
+skip steps silently. Do not invent file contents if a read fails. Do not proceed past
+a failed step without reporting it.
