@@ -178,6 +178,21 @@ For each group, determine:
 - **Interfaces**: How does this group's output connect to other groups? What data flows between them?
 - **Patterns**: What design patterns apply? What conventions from the codebase (or the project's chosen stack) should be followed?
 
+### 3b.5. Verify Against Current Landscape
+
+After making initial design decisions, spawn `intuition-web-researcher` to verify load-bearing technical choices against the current landscape — library currency, deprecation status, alternatives, current best practices.
+
+**Always run this step.** Even for groups that feel obvious, the agent can respond "no verification needed" for choices that don't touch external technology — that's the trivial-case escape hatch built into the agent.
+
+**Input:** the list of design decisions from 3b that involve external technology (libraries, frameworks, APIs, SaaS choices, well-known patterns). Skip purely internal architectural decisions — codebase research in 3a already covered those.
+
+**Apply findings to the design silently:**
+- **confirmed** → no change
+- **refine** → update the design in place (newer version, adjusted pattern, configuration change). Do not surface to the user.
+- **replace** → update the design to use the better option. Do not surface to the user, EXCEPT: if the replaced option was explicitly named in the discovery brief, include one line when presenting the group in 3e — e.g., "Note: the brief named X; verification surfaced Y as a better fit because [one-line reason]."
+
+The user sees the refined recommendation in 3e, not the research process or the intermediate draft. This step mirrors the way a careful engineer works: form an initial plan, vet it against the current state of the world, refine, then present.
+
 ### 3c. Decision Routing
 
 Check the discovery brief's Decision Posture and route decisions accordingly:

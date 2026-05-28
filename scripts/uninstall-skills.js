@@ -81,7 +81,8 @@ try {
     'intuition-researcher.md',
     'intuition-code-writer.md',
     'intuition-reviewer.md',
-    'intuition-synthesizer.md'
+    'intuition-synthesizer.md',
+    'intuition-web-researcher.md'
   ];
 
   agentsToRemove.forEach(agentFile => {
