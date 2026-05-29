@@ -283,7 +283,7 @@ Before moving to approval, verify the outline against the discovery brief. This 
 
 **Who**: Does every stakeholder from the brief have at least one experience slice addressing their journey? If a stakeholder was named in the brief but has no slice, either add one or explain why their experience doesn't require anything to be built.
 
-**Where**: Do the tasks collectively produce something deliverable through the mechanism the brief specifies? If the brief says "district-hosted app" but no task covers deployment or hosting, there's a gap.
+**Where**: Do the tasks collectively produce something deliverable through the mechanism the brief specifies — *including the thing that serves or runs it*? A networked deliverable (web page, API, hosted app) needs a task that produces its serving/runtime surface, not just the markup and the logic. If the only tasks are UI and business logic with nothing that hosts or serves them, that's a gap — add a task, or fold serving explicitly into an existing task AND reflect it in the map so no `## Component Reference` entry lacks a producing task. If the brief says "district-hosted app" but no task covers deployment or hosting, there's a gap.
 
 **What**: Walk through every goal, requirement, and constraint in the brief:
 - Each **goal** should map to one or more experience slices

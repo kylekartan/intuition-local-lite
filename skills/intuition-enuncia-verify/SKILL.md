@@ -429,6 +429,12 @@ Correct the map in place. If reconciliation reveals real architectural drift the
 
 **Run the GOAL ALIGNMENT → Alignment Check** against the three loaded goals. Any failures must be fixed or explicitly flagged in the final results.
 
+**Append a Verify row to `docs/project_notes/map_history.md`** (create from template if missing). On a branch, Step 11 appends the consolidation row instead — do NOT double-log; skip this append on branches. On trunk:
+
+| Date | Phase | Branch | Change | Reason |
+|------|-------|--------|--------|--------|
+| [today ISO date] | Verify | trunk | Verified live; map reconciled | [one sentence — what was verified] |
+
 ### STEP 11: CONSOLIDATE INTO TRUNK ARCHITECTURE (branch mode only)
 
 Skip this step on trunk — there's nothing to consolidate.
