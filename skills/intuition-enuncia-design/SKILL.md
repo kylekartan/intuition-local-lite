@@ -72,8 +72,21 @@ Before writing outputs or routing, run the last-stop check:
 - **Project North Star**: Does the technical approach serve the project's stated outcome? Speed, accuracy, stakeholder experience tradeoffs — all check against this.
 - **Branch Goal** (if branch): Does the design advance what this branch is on the hook for? Branch design that pulls in trunk-level architecture changes beyond scope is a misalignment.
 - **Skill Goal**: Is the output design-level specs — not code (that's producers), not decomposition (that's compose), not implementation (that's execute)?
+- **Project map consistency**: Do the components and connections you wrote into `## Operational Foundation`, `## Capabilities`, and `## Component Reference` match the interfaces and files in the enriched tasks.json? Every component you name should be produced by some task's `files`; every cross-task interface should surface as a "Key connection" in the relevant slice. The map and tasks.json must tell the same architectural story.
 
 If any check fails, correct before proceeding. If you cannot correct within this skill, flag it explicitly to the user.
+
+## EXPRESS MODE
+
+Read `track` from the active context (missing = `"full"`). On the express track, compose may have already folded design in and skipped this phase — if you were routed here at all, the work carries a real technical decision that needs you.
+
+When `track == "express"`:
+- Design only what's necessary. Skip Phase 2.5 (Operational Foundation) unless the change actually touches deployment/infra.
+- Collapse Phase 3's per-group loop — there is usually a single small group. Surface the one decision that matters, get the user's call, enrich.
+- Still run 3b.5 (Verify Against Current Landscape) for any external-tech choice; currency checks are cheap and matter even for small changes.
+- No `test/*` tasks exist on the express track, so there is no test enrichment.
+
+When `track == "full"` (or unset), run design exactly as specified below.
 
 ## PROTOCOL
 
@@ -277,6 +290,17 @@ When enriching `ui/*` tasks, the design fields describe **functional requirement
 **`files`**: Specify template/component file paths. If the project has existing styling conventions (CSS framework, design tokens), note them so the producer works within the ecosystem.
 
 The principle: design tells the UI producer what must be TRUE about the interface. The UI producer decides what it LOOKS like.
+
+### Test Task Enrichment (`test/*` domains)
+
+`test/*` tasks exist only on the full track (compose creates them for logic-bearing slices). When enriching one, specify the **testing framework and how the suite runs** so execute can produce it and verify can run it:
+
+- **`technical_approach`**: the test framework/runner (pytest, vitest, Jest, Go `testing`, etc.), where test files live, and the exact command that runs the suite.
+- **`interfaces`**: what the tests exercise — the modules, endpoints, or components under test, named concretely.
+- **`files`**: the test file paths to create.
+- **`producer_notes`**: fixtures, mocks, or seed data the tests need; and what NOT to test (don't test framework internals or third-party code).
+
+Record the suite run command in `## Operational Foundation` (or `key_facts.md`) so verify can find and run it later — verify's regression step depends on knowing how to invoke the suite.
 
 After enrichment, each task object should contain everything a producer needs. No ambiguity, no open questions.
 

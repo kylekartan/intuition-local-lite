@@ -71,6 +71,7 @@ Before writing build outputs or routing:
 - **Project North Star**: Do the produced deliverables, taken together, advance the project's stated outcome? The brief_alignment.north_star field in build_output.json reflects this check.
 - **Branch Goal** (if branch): Do the deliverables advance what this branch is on the hook for? Branch work that inadvertently affects trunk scope is a misalignment.
 - **Skill Goal**: Is the output built-and-verified artifacts — not new design decisions, not unreviewed code?
+- **Project map consistency**: If the build produced or revealed components/connections not in `docs/project_notes/project_map.md`, did you add them at the map's terseness? Every file you created should map to a component the map names; correct any stale entry for something you replaced.
 
 If any check fails, re-delegate, escalate, or flag to the user. Do not ship misaligned output.
 
@@ -94,6 +95,8 @@ Read these files:
 3. `docs/project_notes/project_map.md` — operational foundation, capabilities (by slice), component reference
 
 Validate: every task in `tasks.json` has a `technical_approach` field (indicating design enrichment). If any task lacks a `technical_approach`, inform the user and ask whether to proceed with partial specs or run design first.
+
+Also read `track` from the active context (missing = `"full"`). On the express track, expect a small plan and no `test/*` tasks — keep the plan confirmation brief. On the full track, `test/*` tasks should be present for logic-bearing slices; produce them after the code they cover (their dependencies enforce the order).
 
 From each task object, extract:
 - `task.technical_approach` and `task.files`
@@ -136,22 +139,36 @@ For each task per dependency order (parallelize independent tasks):
 
 ### Producer Selection
 
-Determine the producer type from the task's domain and the spec's technical approach:
-- `ui/*` domains → `ui-writer` (load from producer registry)
-- Code domains → `intuition-code-writer`
-- Document/report domains → load producer profile from registry if available
-- Other formats → load producer profile from registry if available
+Map each task's domain to a producer profile:
 
-Registry scan order (for non-code producers):
+| Domain | Producer profile |
+|--------|------------------|
+| `ui/*` | `ui-writer` |
+| `code/*` | none — `intuition-code-writer` is itself the implementer |
+| `test/*` | none — `intuition-code-writer` writes the tests (full track only) |
+| Document / report | `document-writer` |
+| Spreadsheet | `spreadsheet-builder` |
+| Presentation | `presentation-creator` |
+| Data file | `data-file-writer` |
+| Form | `form-filler` |
+| Other | best-matching `*.producer.md`, if one exists |
+
+**Producers are profiles, not subagents.** A producer such as `ui-writer` is a `.producer.md` file installed under `~/.claude/producers/` — it is NOT a registered agent, so you CANNOT pass it as `subagent_type`; that call would fail. To use a producer you MUST load its profile body and inject it as the subagent's system instructions, then spawn the work as an `intuition-code-writer` agent (the registered implementer). **This injection is the step that makes `ui-writer`'s aesthetic rules — and every other producer's domain rules — actually take effect. Skipping it silently discards the entire reason `ui/*` tasks are separated from `code/*`.**
+
+**Load the profile.** Scan in order, first found wins:
 1. Project: `.claude/producers/{producer-name}/{producer-name}.producer.md`
 2. User: `~/.claude/producers/{producer-name}/{producer-name}.producer.md`
-3. Framework: scan package root `producers/` directory
+3. Framework: scan the package root `producers/` directory
 
-If no matching producer profile is found, default to `intuition-code-writer` with the spec as instructions.
+Read the matched profile. Use the `model` declared in its frontmatter for the spawned `intuition-code-writer` agent. If the domain maps to no profile (plain `code/*`) or no profile file is found, spawn `intuition-code-writer` directly with no injected profile.
 
 ### Delegation Format
 
+The prompt has two parts: the **producer profile body** (when one was loaded above) followed by the **task spec**. When no profile was loaded (plain `code/*`), omit the profile block and begin at "You are building…".
+
 ```
+{PRODUCER PROFILE BODY — when a profile was loaded, paste everything after its YAML frontmatter here, verbatim. This makes the subagent act as that producer and apply its domain rules. Omit this block entirely for plain code tasks.}
+
 You are building a deliverable from a design spec. Follow the spec exactly.
 
 ## Your Task
@@ -209,6 +226,7 @@ Read the produced deliverable and verify against the spec and outline:
 - **Interface compliance**: Do the outputs match the interfaces defined in the spec? Would the components that depend on this task's output actually work?
 - **Decision compliance**: Were decisions from the spec honored? If the spec says "use approach X," did the producer use approach X?
 - **Unanticipated decisions**: Did the producer make choices not covered by the spec? If those choices affect stakeholder experience (check against discovery brief's Who and North Star), escalate to user. If internal/technical, log and continue.
+- **Test deliverables (full track)**: For a `test/*` task, verification IS running the tests — execute the produced suite and confirm it passes against the code it covers. A suite that doesn't run, or passes vacuously (no real assertions), FAILS Layer 1.
 
 If FAIL → re-delegate with specific issues. Max 2 retries, then escalate to user.
 If PASS → proceed to Layer 2.

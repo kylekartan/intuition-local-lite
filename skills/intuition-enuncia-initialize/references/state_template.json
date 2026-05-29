@@ -5,6 +5,7 @@
   "active_context": "trunk",
   "trunk": {
     "status": "none",
+    "track": "full",
     "workflow": {
       "discovery": {
         "started": false,

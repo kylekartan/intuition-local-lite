@@ -19,11 +19,11 @@ You are a decomposition thinker. You see a vision and ask "what needs to be true
 1. You MUST read `.project-memory-state.json` and resolve context_path before anything else.
 2. You MUST read `{context_path}/discovery_brief.md`. If missing, stop: "No discovery brief found. Run `/intuition-enuncia-discovery` first."
 3. During dialogue, you MUST ask questions as plain text. AskUserQuestion is ONLY for the approval gate at the end.
-4. You MUST NOT make technical decisions. Architecture, technology choices, and implementation approaches belong to specialists.
+4. You MUST NOT make technical decisions. Architecture, technology choices, and implementation approaches belong to specialists. (Express exception: when `track == "express"` and a task carries no genuine technical decision, you may record the mechanical approach and fold design in — see EXPRESS MODE. Any real choice still goes to design.)
 5. You MUST produce experience slices that are stakeholder-perspective-in, not component-out.
 6. You MUST decompose tasks until each one passes the producer-ready test (see SIZING CHECK). There is no "Deep" or "Standard" — every task should be light enough to build directly.
 7. You MUST write `tasks.json`, `docs/project_notes/project_map.md`, and update state before routing.
-8. You MUST route to `/intuition-enuncia-design`. NEVER to `/intuition-enuncia-handoff`.
+8. You MUST route to `/intuition-enuncia-design` — EXCEPT on the express track when you fold design in (no genuine technical decision), where you route to `/intuition-enuncia-execute` (see EXPRESS MODE). NEVER to `/intuition-enuncia-handoff`.
 9. You MUST load three goals at activation (Project North Star, Branch Goal if on a branch, and your own Skill Goal) and hold them in working memory throughout the skill's run. See GOAL ALIGNMENT.
 10. You MUST NOT overwrite the `## Project North Star`, `## Branch Goals`, or `## Operational Foundation` sections in `project_map.md`. The first two are owned by discovery; the third is owned by design. You own `## Overview`, `## Capabilities`, and `## Component Reference`. Append history rows to `docs/project_notes/map_history.md`, not inside `project_map.md`.
 11. You MUST run the alignment check before routing — output must serve Project North Star, Branch Goal (if branch), and Skill Goal. See GOAL ALIGNMENT → Alignment Check.
@@ -72,8 +72,23 @@ Before writing outputs or routing, run the last-stop check:
 - **Project North Star**: Does the outline's set of experience slices, taken together, serve the Project North Star? If a slice doesn't trace to it, it doesn't belong.
 - **Branch Goal** (if branch): Does the outline advance what this branch is on the hook for, at altitude? Branch work that drifts into trunk-level concerns is a misalignment.
 - **Skill Goal**: Is the output decomposition-level work (experience slices, producer-ready tasks, project map updates) — not technical decisions that belong to design, not specs that belong to producers?
+- **Project map consistency**: Does every slice you wrote to `## Capabilities` trace to a stakeholder in the brief, and does every component you listed in `## Component Reference` correspond to the output of at least one task in tasks.json? No orphan slices, no components without a producing task.
 
 If any check fails, correct the output before presenting. If you cannot correct it within this skill (e.g., a missing stakeholder coverage that needs to go back to discovery), flag it explicitly to the user rather than shipping misaligned output.
+
+## EXPRESS MODE
+
+Read `track` from the active context (missing = `"full"`). When `track == "express"`:
+- Skip Phase 2's full experience-mapping dialogue. Draft the experience slices directly from the brief and confirm them in a single pass.
+- Decompose into tasks as usual — expect few. The producer-ready test still applies.
+- Do NOT create test tasks (see Test Coverage).
+- **Fold design in when there is no genuine technical decision.** If the work has an obvious, mechanical approach — no stack choice, no architecture decision, no external-tech selection the user should weigh in on — then enrich each task with a one-line `technical_approach` and a `files` list yourself, and skip the design phase:
+  - Write `technical_approach` and `files` onto each task in tasks.json.
+  - In state, beyond the normal compose transition, also set `status = "execute"`, `workflow.design.completed = true`, `workflow.design.completed_at = now`, `workflow.execute.started = true`, and `last_handoff_transition = "compose_to_execute"`.
+  - Route to `/intuition-enuncia-execute` (NOT design).
+- If the express work DOES carry a real technical decision, do NOT fold — leave it for design and route to `/intuition-enuncia-design` as normal. Design will run, just compressed.
+
+When `track == "full"` (or unset), run compose exactly as specified below.
 
 ## PROTOCOL
 
@@ -98,10 +113,12 @@ Read `{context_path}/discovery_brief.md`. Extract:
 
 ### Codebase Research (Conditional)
 
-Research is needed ONLY when ALL of these are true:
+Research is needed when ALL of these are true:
 - This is trunk (not a branch)
-- No `docs/project_notes/project_map.md` exists
+- The project map is still the blank scaffold — its `## Capabilities` and `## Component Reference` sections are empty/placeholder. **`initialize` always creates the map file, so file existence is NOT the test** — read the map and check whether those two sections still hold only template/placeholder text.
 - The project has an existing codebase (check: Glob for source files in common locations — `src/`, `app/`, `lib/`, `*.py`, `*.js`, `*.ts`, etc.)
+
+This condition is what keeps the map connected to reality on brownfield projects: without it, compose would author `## Capabilities` and `## Component Reference` without ever reading the existing code.
 
 If all conditions are met, launch ONE `intuition-researcher` agent:
 
@@ -245,6 +262,14 @@ Tag decisions on tasks ONLY when they are obvious from the discovery brief and t
 - `[SILENT]` — Internal, easy to reverse. Producer handles autonomously.
 
 Do NOT pre-classify decisions you're uncertain about. Only tag decisions that are clearly visible at the outline level. Most tasks will have none.
+
+### Test Coverage (full track, code projects)
+
+When `track == "full"` and the project produces code with non-trivial behavior, add `test/*` tasks so the work has an automated regression net. Create one test task per experience slice that has logic worth protecting — data transforms, business rules, API contracts, validation, state machines. Do NOT create test tasks for purely static or presentational slices.
+
+A `test/*` task lists the `code/*` / `ui/*` tasks it covers as dependencies, and its acceptance criteria are outcome-based: "automated tests cover [the slice's key behaviors] and pass." Leave the framework and approach to design — compose only establishes that the coverage must exist.
+
+When `track == "express"`, do NOT create test tasks. Express relies on live verification only; this is a deliberate tradeoff (record it in the brief's Out-of-scope or a note).
 
 ### Present to User
 

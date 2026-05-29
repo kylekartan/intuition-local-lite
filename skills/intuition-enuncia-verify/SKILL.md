@@ -2,8 +2,8 @@
 name: intuition-enuncia-verify
 description: Integration and verification for code projects. Walks the user through every manual step until the app is online, then systematically tests every interaction surface from a UX perspective. Not satisfied until the user can access the landing page AND every button, link, and flow works as expected.
 model: opus
-tools: Read, Write, Edit, Glob, Grep, Task, AskUserQuestion, Bash, Agent, WebFetch, mcp__ide__getDiagnostics
-allowed-tools: Read, Write, Edit, Glob, Grep, Task, Bash, Agent, WebFetch, mcp__ide__getDiagnostics
+tools: Read, Write, Edit, Glob, Grep, Task, AskUserQuestion, Bash, WebFetch, mcp__ide__getDiagnostics
+allowed-tools: Read, Write, Edit, Glob, Grep, Task, Bash, WebFetch, mcp__ide__getDiagnostics
 ---
 
 # Verify Protocol
@@ -18,6 +18,8 @@ Two jobs, done relentlessly:
 
 No mocks. No synthetic verification. The real system, used the way a real user uses it.
 
+*How* you exercise it depends on the browser-control tier available this session (see BROWSER CONTROL CAPABILITY). Whatever the tier, scope your claims to what you actually exercised — never report an interaction as "working" if you couldn't reach it.
+
 ## CRITICAL RULES
 
 1. You MUST read `.project-memory-state.json` and resolve context_path before anything else.
@@ -25,7 +27,7 @@ No mocks. No synthetic verification. The real system, used the way a real user u
 3. You MUST integrate before anything else. Code that isn't wired in can't run.
 4. You MUST NOT begin UX validation until the app is online and the user confirms they can access it.
 5. You MUST NOT consider Phase 1 complete until the landing page (or primary entry point) is reachable and the user confirms it.
-6. You MUST NOT consider Phase 2 complete until every implemented interaction surface has been tested from a UX perspective.
+6. You MUST NOT consider Phase 2 complete until every implemented interaction surface has been tested from a UX perspective — to the extent the available browser-control tier allows. Where a tier can't reach a surface (e.g. WebFetch on a client-rendered SPA), the user's confirmation stands in, and the limit MUST be stated in the results.
 7. You MUST NOT fix failures that violate user decisions from the specs. Escalate immediately.
 8. You MUST delegate integration tasks and code fixes to subagents. Do not write code yourself.
 9. You MUST verify against the discovery brief after UX validation — does the system deliver the North Star?
@@ -74,6 +76,7 @@ Before presenting final verification results and committing:
 - **Project North Star**: Walking the live system as a real user, does it deliver the project's stated outcome? This is the ultimate test of the whole pipeline.
 - **Branch Goal** (if branch): Does the system, on this branch, advance what the branch is on the hook for?
 - **Skill Goal**: Is the system actually online and every interaction surface tested — not just compiling cleanly?
+- **Project map accuracy**: After the Map Integrity Pass, does `project_map.md` truthfully describe the system you just walked — every Capability real, every Component present, every Key connection confirmed? The map is the next session's starting truth; leave it accurate.
 
 If any check fails, keep fixing until it passes or flag the gap explicitly in the final results.
 
@@ -162,7 +165,7 @@ Run the project's toolchain to verify basic code health. Execute in order:
 
 1. **Type check / lint** (if applicable): `[type check command]`, `[lint command]`
 2. **Build / compile** (if applicable): `[build command]`
-3. **Existing tests**: `[test command]` — run the FULL existing test suite to catch regressions
+3. **Test suite (if one exists)**: On the full track, design recorded the suite command in `## Operational Foundation` / `key_facts.md` and execute produced `test/*` deliverables — run the FULL suite to catch regressions. On the express track, or any project with no authored tests, there is no suite to run: skip this step and note in the final results that there is no automated regression net. Do NOT hand-write tests here — verify validates, it does not author tests.
 
 Also run `mcp__ide__getDiagnostics` to catch IDE-visible issues.
 
@@ -274,7 +277,19 @@ Do NOT proceed to Phase 2 until the user confirms they can access the landing pa
 
 The app is online. Now systematically verify that every implemented interaction works from a real user's perspective.
 
-This is NOT writing automated test files. This is YOU walking through the application as a user would — fetching pages, analyzing what's rendered, verifying links go where they should, checking that actions produce the expected results.
+This is NOT writing automated test files. This is YOU walking through the application as a user would — driving the live app, analyzing what's rendered, verifying links go where they should, checking that actions produce the expected results.
+
+## BROWSER CONTROL CAPABILITY
+
+UX validation means actually exercising the running app. *How* depends on what's available this session — detect it once, at the start of Phase 2, and record which tier you used so "verified" means something specific.
+
+**Tier 1 — Real browser automation (preferred).** If a browser-driver tool is available — a Playwright or Puppeteer MCP server (tools named like `mcp__playwright__*` / `mcp__puppeteer__*`), or the host app's built-in browser control — USE IT. This is the only way to truly test client-rendered apps (React/Vue/Svelte/Angular SPAs): it executes JavaScript, renders the real DOM, clicks elements, fills and submits forms, and captures screenshots. Drive the app like a user and read the rendered result. Capture a screenshot of each page so you — and the user — can judge whether it actually *looks* right, not just whether it returns 200. (If the user must pre-authorize their browser MCP to avoid prompts, tell them once; browser control is interactive by nature.)
+
+**Tier 2 — WebFetch + direct API (fallback).** If no browser driver exists, you CANNOT render or click a client-rendered SPA — WebFetch returns server HTML only, which for a CSR app is a near-empty shell. Be honest about this:
+- **Server-rendered / multi-page apps** (Jinja, Rails, Django, server-side templates): WebFetch sees real HTML, so most of the walkthrough works — load pages, follow links, check rendered content.
+- **Client-rendered SPAs**: WebFetch can't exercise the UI. Test the backing API endpoints directly (call them with test data, verify responses), confirm the app builds and serves, then hand the visual/interaction walkthrough to the user with a concrete click-list and collect their confirmation. Do NOT claim an interaction works that you could not actually exercise.
+
+**Detect the render model** before choosing how far Tier 2 can go: a CSR SPA (client bundle, `<div id="root">`-style shell) vs an SSR/MPA (server returns full HTML). Note it in the results.
 
 ### STEP 7: BUILD THE INTERACTION MAP
 
@@ -316,7 +331,7 @@ Header: "Interaction Map"
 
 ### STEP 8: SYSTEMATIC WALKTHROUGH
 
-Work through the interaction map methodically. For each page/route:
+Work through the interaction map methodically, using your Tier 1 browser driver where available and the Tier 2 fallback where not (see BROWSER CONTROL CAPABILITY). The steps below describe *what* to verify; the *how* — real clicks vs. WebFetch + direct API calls — follows your tier. On the **express track**, scope the walkthrough to the surfaces this work actually changed plus their immediate neighbors; you do not need to re-walk the entire app. For each page/route:
 
 #### 8a. Load the Page
 
@@ -403,6 +418,13 @@ After the walkthrough is clean (all interactions work):
 
 If something drifts, flag it: "All interactions work, but [specific concern about North Star alignment]."
 
+**Map Integrity Pass.** You already have a full code inventory from Step 7b (routes, components, endpoints) and you've walked the live system — so this is nearly free. Reconcile `docs/project_notes/project_map.md` against reality:
+- **Ghosts** (in code, missing from map): real components or capabilities the map doesn't reflect → add them at the map's terseness.
+- **Orphans** (in map, gone from code): components or connections the map lists that no longer exist → remove them.
+- **Broken connections**: each "Key connection" the map asserts should correspond to something real you observed (a call, a route, an integration). Flag any you could not confirm.
+
+Correct the map in place. If reconciliation reveals real architectural drift the user should know about — a capability silently dropped, a connection that never actually worked — surface it in the final results. A quietly wrong map is worse than no map: it's the next session's starting truth.
+
 **Update `docs/project_notes/project_map.md`** if integration or testing revealed anything new — refine `## Capabilities` slices or `## Component Reference` entries. Keep the shape and terseness. **Do not touch `## Project North Star` or `## Branch Goals`.**
 
 **Run the GOAL ALIGNMENT → Alignment Check** against the three loaded goals. Any failures must be fixed or explicitly flagged in the final results.
@@ -440,6 +462,8 @@ Question: "Verification complete — every interaction tested against the live s
 **Buttons/actions verified**: [N — N working, N fixed, N escalated]
 **Forms verified**: [N — N working, N fixed, N escalated]
 **User flows verified**: [N experience slices — N working, N fixed, N escalated]
+**Method**: [Tier 1 browser automation | Tier 2 WebFetch + direct API — render model: SSR / CSR]
+**Automated regression net**: [suite of N tests, passing | none — express track / no authored tests]
 **North Star alignment**: [met / concerns]
 
 [If escalated issues exist, list them]
@@ -460,7 +484,7 @@ If committing: stage files from build output + integration changes + fixes, comm
 ## BRANCH MODE
 
 When verifying on a branch:
-- Run the FULL test suite (parent + branch tests) to catch compatibility issues
+- If an automated suite exists (full-track projects), run the FULL suite (parent + branch) to catch compatibility regressions. If there is none (express-track work), rely on the live walkthrough and state the absence of a regression net in the results.
 - Integration must be compatible with parent architecture
 - Update `docs/project_notes/project_map.md`
 

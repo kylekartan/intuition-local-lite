@@ -133,6 +133,7 @@ The state file uses the Enuncia v11 schema:
   "active_context": "trunk",
   "trunk": {
     "status": "none",
+    "track": "full",
     "workflow": {
       "discovery": {
         "started": false,

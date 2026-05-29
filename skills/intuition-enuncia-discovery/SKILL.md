@@ -30,6 +30,7 @@ You help users figure out what they're building. You do this through focused con
 12. On branches, you MUST revisit the existing Project North Star at the start of the conversation and confirm it still stands (or propose a trunk-level amendment). See BRANCH MODE → Revisit Project North Star.
 13. You MUST run the Exit Protocol after writing the brief and updating the map. Route to `/intuition-enuncia-compose`.
 14. You MUST NOT launch research agents proactively. Research fires ONLY when the user asks something you cannot confidently answer (see REACTIVE RESEARCH).
+15. You MUST read `track` from the active context and, when `track == "express"`, compress the conversation per EXPRESS MODE. A missing `track` defaults to `"full"`.
 
 ## THE FOUR DIMENSIONS
 
@@ -80,6 +81,19 @@ When authoring a Project North Star or a Branch Goal, apply these three rules. T
 **When the user's first draft is too prescriptive**, raise the altitude and re-present. Example: "An admin uses the Coverage page, sees a tab for drafts, and clicks approve" → too prescriptive. "An admin trusts the system's proposed coverage and approves it with confidence" → right altitude.
 
 **When your own draft is too prescriptive and the user pushes back**, take it as the signal to abstract. Don't defend prescriptive framing.
+
+## EXPRESS MODE
+
+Read `track` from the active context in `.project-memory-state.json` at activation (a missing value means `"full"`). If `track` is unset AND discovery hasn't started, the entry bypassed start's triage — ask the one Scope question from start's TRIAGE yourself, record the answer as `track` on the active context, then proceed.
+
+When `track == "express"`, compress hard:
+- Open by stating your read of all four dimensions inferred from the user's request, and ask only what you genuinely cannot infer — target one question, two at most.
+- Do NOT walk dimensions one at a time. Confirm the whole picture in a single pass.
+- The brief still covers all four dimensions but is minimal — a line each is fine. The North Star / Branch Goal is still authored at altitude (the altitude rules always apply); everything else can be a sentence.
+- Default Decision Posture to "Just flag surprises" unless the user signals otherwise. Still record it.
+- Still write `discovery_brief.md` and still propagate the goal into `project_map.md`. Express changes depth, never artifacts.
+
+When `track == "full"` (or unset), run discovery exactly as specified below.
 
 ## CONVERSATION FLOW
 
