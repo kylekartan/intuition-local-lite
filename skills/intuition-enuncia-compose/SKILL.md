@@ -25,7 +25,7 @@ You are a decomposition thinker. You see a vision and ask "what needs to be true
 7. You MUST write `tasks.json`, `docs/project_notes/project_map.md`, and update state before routing.
 8. You MUST route to `/intuition-enuncia-design` — EXCEPT on the express track when you fold design in (no genuine technical decision), where you route to `/intuition-enuncia-execute` (see EXPRESS MODE). NEVER to `/intuition-enuncia-handoff`.
 9. You MUST load three goals at activation (Project North Star, Branch Goal if on a branch, and your own Skill Goal) and hold them in working memory throughout the skill's run. See GOAL ALIGNMENT.
-10. You MUST NOT overwrite the `## Project North Star`, `## Branch Goals`, or `## Operational Foundation` sections in `project_map.md`. The first two are owned by discovery; the third is owned by design. You own `## Overview`, `## Capabilities`, and `## Component Reference`. Append history rows to `docs/project_notes/map_history.md`, not inside `project_map.md`.
+10. You MUST NOT overwrite the `## Project North Star`, `## Branch Goals`, or `## Operational Foundation` sections in `project_map.md`. The first two are owned by discovery; the third is owned by design. You own `## Overview`, `## Capabilities`, and `## Component Reference`, plus updating the truth-window line.
 11. You MUST run the alignment check before routing — output must serve Project North Star, Branch Goal (if branch), and Skill Goal. See GOAL ALIGNMENT → Alignment Check.
 
 ## CONTEXT PATH RESOLUTION
@@ -74,11 +74,34 @@ Before writing outputs or routing, run the last-stop check:
 - **Skill Goal**: Is the output decomposition-level work (experience slices, producer-ready tasks, project map updates) — not technical decisions that belong to design, not specs that belong to producers?
 - **Project map consistency**: Does every slice you wrote to `## Capabilities` trace to a stakeholder in the brief, and does every component you listed in `## Component Reference` correspond to the output of at least one task in tasks.json? No orphan slices, no components without a producing task.
 
-If any check fails, correct the output before presenting. If you cannot correct it within this skill (e.g., a missing stakeholder coverage that needs to go back to discovery), flag it explicitly to the user rather than shipping misaligned output.
+### How the Check Runs
+
+**Express track:** run the four checks yourself (self-check). Scale-to-task — no subagent.
+
+**Full track:** the check is independent — fresh eyes, not the author grading its own work. Spawn ONE `intuition-reviewer` agent via the Task tool:
+
+```
+You are an alignment reviewer. You did not write these artifacts — judge them skeptically against the goals below.
+
+Project North Star:
+[paste verbatim]
+
+[If branch] Branch Goal for "{active_context}":
+[paste verbatim]
+
+Skill under review: compose. Its output must be decomposition-level work — experience slices, producer-ready tasks, map updates.
+
+Read {context_path}/tasks.json and docs/project_notes/project_map.md, then verify each item of this rubric:
+[paste the four Alignment Check bullets above, with the brief's stakeholder list included for the map-consistency check]
+
+Return: PASS + one-line confirmation, OR specific findings — each naming the slice, task, or map section it points at.
+```
+
+On findings: correct the output, then re-run the reviewer once. If findings persist after the correction, surface them to the user rather than shipping misaligned output. Either way, if a failure cannot be corrected within this skill (e.g., missing stakeholder coverage that needs to go back to discovery), flag it explicitly to the user.
 
 ## EXPRESS MODE
 
-Read `track` from the active context (missing = `"full"`). When `track == "express"`:
+Read `track` from the active context (missing or null = `"full"`). When `track == "express"`:
 - Skip Phase 2's full experience-mapping dialogue. Draft the experience slices directly from the brief and confirm them in a single pass.
 - Decompose into tasks as usual — expect few. The producer-ready test still applies.
 - Do NOT create test tasks (see Test Coverage).
@@ -422,17 +445,9 @@ Anti-bloat rules:
 - No class names, method names, enum values, file paths, or CSS selectors — those live in code.
 - Component Reference entries are ONE sentence. If you can't fit it, the component is doing too much or you're describing at the wrong level.
 
-Append a row to `docs/project_notes/map_history.md` (NOT to `project_map.md`):
+**Truth-window line:** update the `_Reflects: …_` line directly under the `# Project Map` title to `_Reflects: compose ([today ISO date]) · Reconciled with code: [keep existing value]_`. If the line is absent (older project), add it with `Reconciled with code: never`.
 
-- If `map_history.md` does not exist, create it from `references/project_map_history_template.md`.
-- If `project_map.md` contains a legacy `## Map History` section (pre-v11.7 scaffold), move its rows into `map_history.md` preserving order, then delete the section from `project_map.md`.
-- Then append:
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Compose | [active_context] | Initial outline | Created from experience mapping |
-
-Legacy section cleanup (one-time, transparent): if `project_map.md` still contains `## Components`, `## Component Interactions`, or `## What Exists vs What's New` from a pre-v11.7 scaffold, delete those sections and write the new shape above in their place. This backfill runs silently.
+Legacy section cleanup (one-time, transparent): if `project_map.md` still contains `## Components`, `## Component Interactions`, or `## What Exists vs What's New` from a pre-v11.7 scaffold, delete those sections and write the new shape above in their place. If it contains a legacy inline `## Map History` section, delete it — map history is no longer tracked (v11.10). This backfill runs silently.
 
 ### Alignment Check
 
@@ -481,7 +496,7 @@ The branch `tasks.json` is a complete document (not a diff) but includes a `pare
 }
 ```
 
-Update `docs/project_notes/project_map.md` — add new slices to `## Capabilities` in place, refine existing slices if the branch modifies them, and add any new components to `## Component Reference`. Do not tag slices or components with the branch name; presence in the map means in use. Append the branch's entry to `docs/project_notes/map_history.md` per the format above.
+Update `docs/project_notes/project_map.md` — add new slices to `## Capabilities` in place, refine existing slices if the branch modifies them, and add any new components to `## Component Reference`. Do not tag slices or components with the branch name; presence in the map means in use. Update the truth-window line per the format above.
 
 Branch outlines should be faster — most of the experience mapping is inherited. Focus the conversation on what's new.
 

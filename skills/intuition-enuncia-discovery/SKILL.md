@@ -30,7 +30,7 @@ You help users figure out what they're building. You do this through focused con
 12. On branches, you MUST revisit the existing Project North Star at the start of the conversation and confirm it still stands (or propose a trunk-level amendment). See BRANCH MODE → Revisit Project North Star.
 13. You MUST run the Exit Protocol after writing the brief and updating the map. Route to `/intuition-enuncia-compose`.
 14. You MUST NOT launch research agents proactively. Research fires ONLY when the user asks something you cannot confidently answer (see REACTIVE RESEARCH).
-15. You MUST read `track` from the active context and, when `track == "express"`, compress the conversation per EXPRESS MODE. A missing `track` defaults to `"full"`.
+15. You MUST read `track` from the active context and, when `track == "express"`, compress the conversation per EXPRESS MODE. A missing or null `track` reads as `"full"` for depth — but null also means triage never ran (see EXPRESS MODE).
 16. At activation, after reading state, you MUST set `workflow.discovery.started = true` on the active context and write state back — before any dialogue. This closes the TRIAGE gate so a re-run of `start` mid-discovery does not re-fire triage and re-ask the scope question.
 
 ## THE FOUR DIMENSIONS
@@ -85,7 +85,7 @@ When authoring a Project North Star or a Branch Goal, apply these three rules. T
 
 ## EXPRESS MODE
 
-Read `track` from the active context in `.project-memory-state.json` at activation (a missing value means `"full"`). If `track` is unset AND discovery hasn't started, the entry bypassed start's triage — ask the one Scope question from start's TRIAGE yourself, record the answer as `track` on the active context, then proceed.
+Read `track` from the active context in `.project-memory-state.json` at activation. A null or missing `track` means triage never ran — initialize and handoff seed it as null ("nobody asked yet"), so the direct `initialize → discovery` and `handoff → discovery` routes land here. If `track` is null or missing AND discovery hasn't started, ask the one Scope question from start's TRIAGE yourself, record the answer as `track` on the active context, then proceed. (If discovery already started with track still null — a legacy state — read it as `"full"` and don't re-ask.)
 
 When `track == "express"`, compress hard:
 - Open by stating your read of all four dimensions inferred from the user's request, and ask only what you genuinely cannot infer — target one question, two at most.
@@ -148,7 +148,7 @@ Does the Project North Star still hold for this work, or does the scope of this 
 
 Accept one of three outcomes:
 - **Holds as-is** — keep it unchanged, proceed to Opening.
-- **Needs amendment** — work with the user to refine the Project North Star at altitude (apply the three rules). Then update the `## Project North Star` section of `docs/project_notes/project_map.md` in place. Also update the trunk discovery brief's Why section to match so the two stay in sync. Append a row to `docs/project_notes/map_history.md` (Phase: "Discovery (branch revisit)", Branch: `[active_context]`, Change: "Amended Project North Star", Reason: "[branch-provided rationale]"). Proceed to Opening.
+- **Needs amendment** — work with the user to refine the Project North Star at altitude (apply the three rules). Then update the `## Project North Star` section of `docs/project_notes/project_map.md` in place. Also update the trunk discovery brief's Why section to match so the two stay in sync. Proceed to Opening.
 - **User wants to think about it** — move on to Opening, and come back to this before writing the brief.
 
 #### Opening
@@ -191,7 +191,7 @@ Add a `## Parent Context` section at the top:
 - **Parent**: [trunk or branch name]
 - **Inherited dimensions**: [list dimensions unchanged from parent]
 - **Changed dimensions**: [list dimensions this branch modifies, with brief rationale]
-- **Project North Star**: Holds as-is | Amended this session (see Map History)
+- **Project North Star**: Holds as-is | Amended this session
 ```
 
 This lets downstream skills know what's new without reading the parent brief.
@@ -297,7 +297,7 @@ After confirm and posture, write `{context_path}/discovery_brief.md`. The Why se
 - **Parent**: [trunk or branch name]
 - **Inherited dimensions**: [list dimensions unchanged from parent]
 - **Changed dimensions**: [list what changed and why]
-- **Project North Star**: Holds as-is | Amended this session (see Map History)
+- **Project North Star**: Holds as-is | Amended this session
 
 ## Who — Stakeholders
 [Stakeholders and their relationship to the project]
@@ -342,17 +342,13 @@ Keep every section terse. Bullets over prose. No redundancy between sections. Th
 
 After writing `discovery_brief.md`, propagate the goal statement into `docs/project_notes/project_map.md`. This is the single source of truth that every downstream skill loads at activation.
 
-Read the current `docs/project_notes/project_map.md` first (it was created by initialize; in trunk mode it may still contain the scaffold placeholder). Preserve every other section — only touch the `## Project North Star` section (trunk) or the `## Branch Goals` section (branch).
+Read the current `docs/project_notes/project_map.md` first (it was created by initialize; in trunk mode it may still contain the scaffold placeholder). Preserve every other section — only touch the `## Project North Star` section (trunk) or the `## Branch Goals` section (branch), plus the truth-window line.
+
+**Truth-window line:** update the `_Reflects: …_` line directly under the `# Project Map` title to `_Reflects: discovery ([today ISO date]) · Reconciled with code: [keep existing value]_`. If the line is absent (older project), add it with `Reconciled with code: never`.
 
 ### Trunk Mode
 
 Replace the `## Project North Star` section body with the verbatim content from the brief's `## Why — Project North Star` section. Remove any scaffold placeholder text in that section. Do not touch `## Branch Goals`, `## Overview`, `## Capabilities`, `## Component Reference`, `## Operational Foundation`, or any other section — compose and design fill those.
-
-Append a row to `docs/project_notes/map_history.md` (see Backfill below if the file doesn't exist yet):
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Discovery | trunk | Authored Project North Star | Trunk discovery complete |
 
 ### Branch Mode
 
@@ -365,17 +361,11 @@ Under the `## Branch Goals` section, add a subsection for this branch (or update
 
 Place branch subsections in creation order. Do not touch the `## Project North Star` section here — that was either left unchanged (Holds as-is) or already amended during the Revisit step.
 
-Append a row to `docs/project_notes/map_history.md`:
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Discovery (branch) | [active_context] | Authored Branch Goal | Branch discovery complete |
-
 ### Backfill (Existing Projects)
 
 If `project_map.md` lacks a `## Project North Star` section entirely (project created before v11.6.0), insert one immediately after the `# Project Map` title. If `## Branch Goals` is missing, insert it immediately below the Project North Star section.
 
-If `docs/project_notes/map_history.md` does not exist (project created before v11.7.0), create it from `references/project_map_history_template.md`. If `project_map.md` contains a legacy inline `## Map History` section, move those rows into `map_history.md` preserving order, then delete the section from `project_map.md`. Legacy rows that predate the Branch column: set Branch to "trunk" or the best inferable value.
+If `project_map.md` contains a legacy inline `## Map History` section (pre-v11.7), delete it — map history is no longer tracked (v11.10). The truth-window line replaces it.
 
 This backfill runs silently — no user notification needed; the map now conforms.
 

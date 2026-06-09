@@ -27,7 +27,7 @@ You are the engineering brain. Outline decided what needs to exist. You decide h
 9. You MUST route to `/intuition-enuncia-execute` after completion. NEVER to `/intuition-enuncia-handoff`.
 10. You MUST NOT write code. You write specs that describe what code to write. Producers write code.
 11. You MUST load three goals at activation (Project North Star, Branch Goal if on a branch, and your own Skill Goal) and hold them in working memory throughout the skill's run. See GOAL ALIGNMENT.
-12. You own `## Operational Foundation` in `project_map.md`. You may refine compose's `## Capabilities` and `## Component Reference` sections with real architecture detail, but keep their shape and terseness. You MUST NOT touch `## Project North Star` or `## Branch Goals` — those are owned by discovery. Append history rows to `docs/project_notes/map_history.md`, not inside `project_map.md`.
+12. You own `## Operational Foundation` in `project_map.md`. You may refine compose's `## Capabilities` and `## Component Reference` sections with real architecture detail, but keep their shape and terseness. You MUST NOT touch `## Project North Star` or `## Branch Goals` — those are owned by discovery. Update the truth-window line when you write the map.
 13. You MUST run the alignment check before routing — output must serve Project North Star, Branch Goal (if branch), and Skill Goal. See GOAL ALIGNMENT → Alignment Check.
 
 ## CONTEXT PATH RESOLUTION
@@ -74,11 +74,34 @@ Before writing outputs or routing, run the last-stop check:
 - **Skill Goal**: Is the output design-level specs — not code (that's producers), not decomposition (that's compose), not implementation (that's execute)?
 - **Project map consistency**: Do the components and connections you wrote into `## Operational Foundation`, `## Capabilities`, and `## Component Reference` match the interfaces and files in the enriched tasks.json? Every component you name should be produced by some task's `files`; every cross-task interface should surface as a "Key connection" in the relevant slice. The map and tasks.json must tell the same architectural story.
 
-If any check fails, correct before proceeding. If you cannot correct within this skill, flag it explicitly to the user.
+### How the Check Runs
+
+**Express track:** run the four checks yourself (self-check). Scale-to-task — no subagent.
+
+**Full track:** the check is independent — fresh eyes, not the author grading its own work. Spawn ONE `intuition-reviewer` agent via the Task tool:
+
+```
+You are an alignment reviewer. You did not write these artifacts — judge them skeptically against the goals below.
+
+Project North Star:
+[paste verbatim]
+
+[If branch] Branch Goal for "{active_context}":
+[paste verbatim]
+
+Skill under review: design. Its output must be design-level specs — technical approach, interfaces, files, decisions on each task — not code, not decomposition.
+
+Read {context_path}/tasks.json (the enriched design fields) and docs/project_notes/project_map.md, then verify each item of this rubric:
+[paste the four Alignment Check bullets above]
+
+Return: PASS + one-line confirmation, OR specific findings — each naming the task, field, or map section it points at.
+```
+
+On findings: correct the output, then re-run the reviewer once. If findings persist after the correction, surface them to the user rather than shipping misaligned output. Either way, if a failure cannot be corrected within this skill, flag it explicitly to the user.
 
 ## EXPRESS MODE
 
-Read `track` from the active context (missing = `"full"`). On the express track, compose may have already folded design in and skipped this phase — if you were routed here at all, the work carries a real technical decision that needs you.
+Read `track` from the active context (missing or null = `"full"`). On the express track, compose may have already folded design in and skipped this phase — if you were routed here at all, the work carries a real technical decision that needs you.
 
 When `track == "express"`:
 - Design only what's necessary. Skip Phase 2.5 (Operational Foundation) unless the change actually touches deployment/infra.
@@ -182,6 +205,8 @@ Launch `intuition-researcher` agents to gather technical context. Research is ta
 **From the project map:** If the map already describes components this group touches, start from that understanding.
 
 Research agents are optional — skip them when the technical approach is obvious from the tasks and map.
+
+**Specialist lens.** When a slice group sits squarely in a domain with a matching profile in the `specialists/` registry (scan `.claude/specialists/`, then `~/.claude/specialists/`) — e.g., database architecture, legal analysis, business analysis — read that profile and fold its question-set and risk knowledge into this group's research prompts and your own design thinking. This is a lens, not a gate: no extra approval step, no separate specialist phase. Skip it when no profile clearly matches.
 
 ### 3b. Design Decisions
 
@@ -300,7 +325,7 @@ The principle: design tells the UI producer what must be TRUE about the interfac
 - **`files`**: the test file paths to create.
 - **`producer_notes`**: fixtures, mocks, or seed data the tests need; and what NOT to test (don't test framework internals or third-party code).
 
-Record the suite run command in `## Operational Foundation` (or `key_facts.md`) so verify can find and run it later — verify's regression step depends on knowing how to invoke the suite.
+Record the suite run command in the map's `## Operational Foundation` — that is its canonical home, and verify's regression step reads it from there.
 
 After enrichment, each task object should contain everything a producer needs. No ambiguity, no open questions.
 
@@ -345,11 +370,7 @@ Anti-bloat rules:
 - Never expand a Component Reference entry past one sentence. If the architectural detail is important, point to code.
 - No task IDs, no status fields, no stakeholder-touchpoint tags. If a decision or tradeoff is worth recording, write to `docs/project_notes/decisions.md`, not the map.
 
-Append a row to `docs/project_notes/map_history.md`. Create the file from `references/project_map_history_template.md` if missing; migrate any legacy inline `## Map History` section out of `project_map.md` and delete it.
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Design | [active_context] | Architecture finalized | [one sentence] |
+**Truth-window line:** update the `_Reflects: …_` line directly under the `# Project Map` title to `_Reflects: design ([today ISO date]) · Reconciled with code: [keep existing value]_`. If the line is absent (older project), add it with `Reconciled with code: never`. If the map still contains a legacy inline `## Map History` section, delete it — map history is no longer tracked (v11.10).
 
 ### Alignment Check
 

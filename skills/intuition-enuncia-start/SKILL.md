@@ -74,7 +74,7 @@ Default state schema:
   "active_context": "trunk",
   "trunk": {
     "status": "none",
-    "track": "full",
+    "track": null,
     "workflow": {
       "discovery": { "started": false, "completed": false, "completed_at": null },
       "compose": { "started": false, "completed": false, "completed_at": null },
@@ -163,6 +163,8 @@ Track: [express | full]   Where you are: [phase status line]
 
 Keep it to ~4 lines. Pull only from the map's `## Project North Star`, `## Overview`, and `## Capabilities` headings — never dump the full map. If the map is still the blank scaffold (first_time / pre-compose), skip the summary and give only the status line.
 
+Check the map's truth-window line (the `_Reflects: … · Reconciled with code: …_` line under the title). If "Reconciled with code" is "never" or older than the "Reflects" date, append one caveat line to the summary: `(map reflects [phase] — not yet verified against code)`. If the line is absent (older project), say nothing.
+
 ## STEP 5: ROUTING TABLE
 
 | Phase | Status Line | Route |
@@ -188,13 +190,13 @@ Project Status:
 ```
 
 Use AskUserQuestion:
-- Question: "All current work is complete. What's next?"
+- Question: "All current work is complete. New work happens on a branch — want to start one?"
 - Header: "Next Step"
-- Options: "Create a new branch" / "Start a new project on trunk"
+- Options: "Create a new branch" / "Nothing for now"
 
 **If "Create a new branch":** Collect branch name, purpose, and parent via AskUserQuestion. Then route: "Run `/intuition-enuncia-handoff` to register the branch. Pass along: branch name, purpose, parent."
 
-**If "Start a new project on trunk":** Route to `/intuition-enuncia-discovery`.
+**If "Nothing for now":** End with the status display. Do NOT offer to restart the pipeline on trunk — trunk's workflow ran once to establish the foundation; everything after completion is branch work so the Project North Star and the map stay coherent.
 
 ## EDGE CASES
 

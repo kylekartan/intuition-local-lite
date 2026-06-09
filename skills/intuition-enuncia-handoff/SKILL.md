@@ -49,7 +49,7 @@ If the user hasn't provided branch details, collect via AskUserQuestion:
   "created_at": "ISO timestamp",
   "purpose": "User-provided purpose",
   "status": "none",
-  "track": "full",
+  "track": null,
   "workflow": {
     "discovery": { "started": false, "completed": false, "completed_at": null },
     "compose": { "started": false, "completed": false, "completed_at": null },
@@ -72,7 +72,7 @@ Branch "[display_name]" created.
 Run /clear then /intuition-enuncia-discovery
 ```
 
-Discovery, when it runs on this branch, will revisit the Project North Star from the project map (confirming or proposing amendment) and author a Branch Goal at the same altitude. You do not need to do anything with goals here — handoff only creates the branch.
+Discovery, when it runs on this branch, will triage the work's track (`track` starts as null — "nobody asked yet"), revisit the Project North Star from the project map (confirming or proposing amendment), and author a Branch Goal at the same altitude. You do not need to do anything with goals or track here — handoff only creates the branch.
 
 ## VOICE
 

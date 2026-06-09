@@ -96,7 +96,7 @@ Read these files:
 
 Validate: every task in `tasks.json` has a `technical_approach` field (indicating design enrichment). If any task lacks a `technical_approach`, inform the user and ask whether to proceed with partial specs or run design first.
 
-Also read `track` from the active context (missing = `"full"`). On the express track, expect a small plan and no `test/*` tasks — keep the plan confirmation brief. On the full track, `test/*` tasks should be present for logic-bearing slices; produce them after the code they cover (their dependencies enforce the order).
+Also read `track` from the active context (missing or null = `"full"`). On the express track, expect a small plan and no `test/*` tasks — keep the plan confirmation brief. On the full track, `test/*` tasks should be present for logic-bearing slices; produce them after the code they cover (their dependencies enforce the order).
 
 From each task object, extract:
 - `task.technical_approach` and `task.files`
@@ -299,11 +299,7 @@ Non-code deliverables (documents, spreadsheets, etc.) skip security review.
 
 If implementation revealed anything not in the map — new components, changed dependencies, refined connections — update the relevant `## Capabilities` slice or add to `## Component Reference`. Keep entries at the same terseness compose and design used; don't introduce implementation-detail paragraphs. **Do not touch `## Project North Star` or `## Branch Goals`.**
 
-Append a row to `docs/project_notes/map_history.md` for the execute phase. Create the file from template if missing; migrate any legacy inline `## Map History` out of `project_map.md` if present.
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Execute | [active_context] | [summary of what was built] | [one sentence] |
+If you wrote to the map, update the truth-window line directly under the `# Project Map` title to `_Reflects: execute ([today ISO date]) · Reconciled with code: [keep existing value]_` (add the line with `Reconciled with code: never` if absent).
 
 ### Display Summary
 
@@ -313,9 +309,23 @@ Present a concise summary to the user: task count, pass/fail, files produced, an
 
 **Alignment Check.** Before updating state or routing, run the GOAL ALIGNMENT → Alignment Check against the three loaded goals. If any check fails, re-delegate, escalate, or flag. Do not ship misaligned output.
 
-**Update state.** Read `.project-memory-state.json`. Target active context. Set: `status` → `"verify"`, `workflow.execute.completed` → `true`, `workflow.execute.completed_at` → current ISO timestamp, `workflow.verify.started` → `true`. Set on root: `last_handoff` → current ISO timestamp, `last_handoff_transition` → `"execute_to_verify"`. Write back.
+**Update state and route** — branch on what was produced:
 
-**Route.** Tell the user the next step. If code was produced, route to `/intuition-enuncia-verify`. If only non-code deliverables, workflow may be complete — ask the user.
+**If any deliverable is code, configuration, or scripts** (anything that runs): Read `.project-memory-state.json`. Target active context. Set: `status` → `"verify"`, `workflow.execute.completed` → `true`, `workflow.execute.completed_at` → current ISO timestamp, `workflow.verify.started` → `true`. Set on root: `last_handoff` → current ISO timestamp, `last_handoff_transition` → `"execute_to_verify"`. Write back. Route to `/intuition-enuncia-verify`.
+
+**If only non-code deliverables** (documents, spreadsheets, presentations, data files): there is no live system to verify, and verify must not be left dangling in state. Ask via AskUserQuestion:
+
+```
+Question: "All deliverables are [types] — there's no live system for the verify phase to test. Mark the workflow complete?"
+Header: "Wrap Up"
+Options:
+- "Complete — the deliverables are what I needed"
+- "Not yet — something's missing"
+```
+
+On "Complete": set on target: `status` → `"complete"`, `workflow.execute.completed` → `true`, `workflow.execute.completed_at` → now, `workflow.verify.completed` → `true`, `workflow.verify.completed_at` → now. Set on root: `last_handoff` → now, `last_handoff_transition` → `"execute_to_complete"`. Write back. Tell the user the workflow is complete.
+
+On "Not yet": leave state untouched — `workflow.execute.completed` stays `false` so `start` routes back to execute, and RESUME LOGIC picks up the task board. Work out with the user what's missing: re-delegation of a deliverable, or a gap that needs a new branch.
 
 ## BRANCH MODE
 

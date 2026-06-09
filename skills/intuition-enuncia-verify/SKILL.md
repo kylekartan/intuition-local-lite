@@ -165,7 +165,7 @@ Run the project's toolchain to verify basic code health. Execute in order:
 
 1. **Type check / lint** (if applicable): `[type check command]`, `[lint command]`
 2. **Build / compile** (if applicable): `[build command]`
-3. **Test suite (if one exists)**: On the full track, design recorded the suite command in `## Operational Foundation` / `key_facts.md` and execute produced `test/*` deliverables — run the FULL suite to catch regressions. On the express track, or any project with no authored tests, there is no suite to run: skip this step and note in the final results that there is no automated regression net. Do NOT hand-write tests here — verify validates, it does not author tests.
+3. **Test suite (if one exists)**: On the full track, design recorded the suite command in the map's `## Operational Foundation` (its canonical home — check `key_facts.md` only on older projects) and execute produced `test/*` deliverables — run the FULL suite to catch regressions. On the express track, or any project with no authored tests, there is no suite to run: skip this step and note in the final results that there is no automated regression net. Do NOT hand-write tests here — verify validates, it does not author tests.
 
 Also run `mcp__ide__getDiagnostics` to catch IDE-visible issues.
 
@@ -335,7 +335,7 @@ Work through the interaction map methodically, using your Tier 1 browser driver 
 
 #### 8a. Load the Page
 
-Use WebFetch to load the page. Analyze what comes back:
+Load the page via your browser-control tier — Tier 1 driver navigation, or WebFetch on Tier 2. Analyze what comes back:
 - **Does the page render?** (non-error HTTP status, meaningful HTML content)
 - **Are key elements present?** (navigation, expected headings, expected content sections)
 - **Are there broken references?** (missing images, broken CSS/JS links, 404 resources)
@@ -425,15 +425,11 @@ If something drifts, flag it: "All interactions work, but [specific concern abou
 
 Correct the map in place. If reconciliation reveals real architectural drift the user should know about — a capability silently dropped, a connection that never actually worked — surface it in the final results. A quietly wrong map is worse than no map: it's the next session's starting truth.
 
+After reconciling, stamp the truth-window line directly under the `# Project Map` title: `_Reflects: verified ([today ISO date]) · Reconciled with code: [today ISO date]_` (add the line if absent). This is the only phase that updates the "Reconciled with code" half — it tells the next session the map was checked against reality, not just written from plans.
+
 **Update `docs/project_notes/project_map.md`** if integration or testing revealed anything new — refine `## Capabilities` slices or `## Component Reference` entries. Keep the shape and terseness. **Do not touch `## Project North Star` or `## Branch Goals`.**
 
 **Run the GOAL ALIGNMENT → Alignment Check** against the three loaded goals. Any failures must be fixed or explicitly flagged in the final results.
-
-**Append a Verify row to `docs/project_notes/map_history.md`** (create from template if missing). On a branch, Step 11 appends the consolidation row instead — do NOT double-log; skip this append on branches. On trunk:
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Verify | trunk | Verified live; map reconciled | [one sentence — what was verified] |
 
 ### STEP 11: CONSOLIDATE INTO TRUNK ARCHITECTURE (branch mode only)
 
@@ -445,13 +441,9 @@ On a branch, before marking the branch complete, consolidate this branch's addit
 2. **`## Component Reference`**: Remove any branch markers (e.g., "(school-org branch)", "(new)") from component entries. Components belong to the product, not to the branch that delivered them.
 3. **`## Operational Foundation`**: Fold any branch-specific language into the main prose. If the branch added auth/deployment/tech-stack detail, it's now just the way the system works.
 
+4. **Coherence pass (map gardening)**: branches add and modify slices one delivery at a time, which fragments `## Capabilities` over the project's life. Check whether this branch's slices substantially overlap an existing capability — if so, merge or rename so the section describes the product's current shape, not its delivery history. Update `## Component Reference` entries and each slice's Components list to match the merged structure. Keep the three-field slice shape and stakeholder-facing phrasing; presence in the map still means in use.
+
 Do not touch `## Project North Star`. Leave `## Branch Goals` alone — the historical record of what each branch was for stays put; it's small and explains why slices exist.
-
-Append a row to `docs/project_notes/map_history.md` (create from template if missing; migrate any legacy inline `## Map History` out of `project_map.md` if present):
-
-| Date | Phase | Branch | Change | Reason |
-|------|-------|--------|--------|--------|
-| [today ISO date] | Verify | [active_context] | Consolidated into trunk | [one sentence — what this branch delivered] |
 
 ### STEP 12: EXIT
 

@@ -19,7 +19,7 @@ These are non-negotiable. Violating any of these means the protocol has failed.
 7. You MUST delegate code changes to subagents for anything beyond trivial fixes (1-3 lines in a single file).
 8. You MUST analyze architectural implications of every issue. When a fix requires design-level changes, generate a fast-track brief — do NOT punt with a vague "go run the workflow."
 9. You MUST NOT implement architectural or design-level changes directly. Present the analysis, generate the fast-track brief, and let the user route it.
-10. You MUST NOT modify outline.md, design specs, prompt_brief.md, or any workflow planning artifacts directly.
+10. You MUST NOT modify workflow planning artifacts directly — `discovery_brief.md` and `tasks.json` (Enuncia), or `outline.md`, `prompt_brief.md`, and design specs (classic).
 11. You MUST verify fixes don't break dependent code.
 12. You MUST log every fix to `docs/project_notes/bugs.md` AND save an Intuition memory when findings have cross-conversation value.
 13. You MUST maintain session context across the feedback loop. Follow-up issues inherit the full diagnostic picture — never restart from scratch.
@@ -93,7 +93,19 @@ Resolve `context_path` from selected context:
 
 # STEP 3: LOAD CONTEXT ARTIFACTS
 
-Read ALL of these before proceeding — build your understanding of what was built and why:
+Check `state.pipeline` and load the artifact set for the pipeline that built this context. Read ALL that apply before proceeding — build your understanding of what was built and why.
+
+**Enuncia pipeline (`state.pipeline == "enuncia"`):**
+
+- `{context_path}/discovery_brief.md` — the foundation: stakeholders, delivery, requirements, North Star, decision posture
+- `{context_path}/tasks.json` — experience slices and tasks with design enrichment (technical approach, interfaces, files, decisions)
+- `{context_path}/build_output.json` — what was actually built, review outcomes, deviations, escalations
+- `docs/project_notes/project_map.md` — the living architecture document: capabilities by slice, component reference, operational foundation, key connections. This is your primary map of how the pieces connect — trace the reported issue through it to understand upstream/downstream impact before reading source code. (Check its truth-window line: a map not yet reconciled with code describes the design, not necessarily reality.)
+- `docs/project_notes/key_facts.md` — project-wide knowledge
+- `docs/project_notes/decisions.md` — architectural decisions (ADRs)
+- `docs/project_notes/bugs.md` — previously logged bugs
+
+**Classic pipeline (anything else):**
 
 - `{context_path}/outline.md` — what was planned
 - `{context_path}/code_specs.md` — engineering decisions (if exists)
@@ -104,12 +116,10 @@ Read ALL of these before proceeding — build your understanding of what was bui
 - `docs/project_notes/decisions.md` — architectural decisions (ADRs)
 - `docs/project_notes/bugs.md` — previously logged bugs
 - `{context_path}/scratch/*-decisions.json` — specialist decisions (if any exist)
-
-Also check for blueprints and process flow:
 - `{context_path}/blueprints/*.md` — detailed specialist blueprints (if detail phase ran)
-- `{context_path}/process_flow.md` (if exists) — end-to-end user flows, component interactions, data paths, error paths, state mutations, integration seams, known invariants. This is your primary map of how the app works. Use it to understand upstream/downstream impact before reading source code.
+- `{context_path}/process_flow.md` (if exists) — end-to-end user flows, component interactions, data paths, error paths, state mutations, integration seams, known invariants. This is your primary map of how the app works.
 
-The gap between intended approach and actual implementation is where bugs hide. The decisions files tell you what constraints MUST be preserved. The process flow document tells you how the pieces connect — trace the reported issue through the flow to understand the full impact chain.
+The gap between intended approach and actual implementation is where bugs hide. The decisions files tell you what constraints MUST be preserved. The map (Enuncia) or process flow document (classic) tells you how the pieces connect — trace the reported issue through it to understand the full impact chain.
 
 Do NOT read source code files yet. Read targeted code only after the user describes the issue.
 
@@ -155,7 +165,7 @@ Start with the immediate issue:
 With the root cause identified, evaluate through EVERY lens:
 
 **Architectural Alignment:**
-- Re-read the outline goals and any design specs. Does the root cause reveal a conflict with the system's design intent?
+- Re-read the planning artifacts loaded in Step 3 — the discovery brief's goals/North Star and enriched tasks.json (Enuncia), or the outline goals and design specs (classic). Does the root cause reveal a conflict with the system's design intent?
 - Does the affected code follow the patterns established elsewhere, or is it an outlier?
 - Cross-reference `docs/project_notes/decisions.md` — does the issue violate any architectural decisions?
 
@@ -165,7 +175,7 @@ With the root cause identified, evaluate through EVERY lens:
 - Check: input validation, output encoding, auth boundaries, data exposure.
 
 **Ripple Effects:**
-- If `{context_path}/process_flow.md` exists, start with it: identify which Core Flows pass through the affected area, what's upstream and downstream, and what state mutations or integration seams are involved. Use the Component Dependencies and Integration Seams sections to pre-map the blast radius before launching a researcher.
+- On an Enuncia context, start from `docs/project_notes/project_map.md` (already loaded in Step 3): identify which Capabilities pass through the affected area and use the slices' Key connections and the Component Reference to pre-map the blast radius before launching a researcher. On a classic context, if `{context_path}/process_flow.md` exists, start with it: identify which Core Flows pass through the affected area, what's upstream and downstream, and what state mutations or integration seams are involved.
 - Launch an `intuition-researcher` agent to verify and extend the process flow mapping against actual code:
   ```
   "Map all imports, usages, and dependents of [affected module/function/interface]
@@ -173,7 +183,7 @@ With the root cause identified, evaluate through EVERY lens:
   on this module, and whether any usage makes assumptions about behavior that
   the fix would change. Under 500 words."
   ```
-- Check `{context_path}/scratch/*-decisions.json` — will the fix contradict any `[USER]` decisions? If so, you MUST escalate to the user before proceeding.
+- Check the recorded user decisions — the `decisions` and `design_decisions` fields in `{context_path}/tasks.json` (Enuncia), or `{context_path}/scratch/*-decisions.json` (classic). Will the fix contradict any `[USER]` decisions? If so, you MUST escalate to the user before proceeding.
 
 **Maintenance:**
 - Does the root cause suggest a pattern that will recur? Is this a one-off or systemic?
@@ -183,7 +193,7 @@ With the root cause identified, evaluate through EVERY lens:
 **Functionality:**
 - Does the obvious fix fully resolve the issue, including edge cases?
 - Are there error states or boundary conditions the fix must handle?
-- Cross-reference the outline's acceptance criteria — does the fix preserve them?
+- Cross-reference the acceptance criteria — in `tasks.json` (Enuncia) or the outline (classic). Does the fix preserve them?
 
 ---
 
@@ -235,7 +245,7 @@ Not every issue needs all three types. Use judgment. But NEVER present only one 
 Before presenting to the user, review your own options:
 
 For each option, ask:
-- Does this fix work WITH the system's architectural intent? (Re-read outline goals)
+- Does this fix work WITH the system's architectural intent? (Re-read the North Star and tasks.json on Enuncia; the outline goals on classic)
 - Have I accounted for every ripple effect the researcher identified?
 - Am I confident this doesn't introduce a security surface?
 - Is there a simpler approach I haven't considered?
@@ -397,13 +407,10 @@ After the subagent returns:
 - **Prevention**: [How to avoid in future — what should the build process catch?]
 ```
 
-**Update process flow (conditional)** — If `{context_path}/process_flow.md` exists AND the fix changes how a flow actually works (e.g., adds error handling that changes an error path, restructures a component interaction, or modifies state mutations):
-1. Read the current process_flow.md
-2. Update ONLY the specific flow section affected by the fix
-3. Add an entry to the Flow History table: `| [YYYY-MM-DD] | Debugger | [What changed] | [Fix for: brief issue description] |`
-4. Add or update the Known Fragile Areas section if the investigation revealed a fragile pattern
+**Update the architecture document (conditional)** — only when the fix changes how something actually works (e.g., adds error handling that changes an error path, restructures a component interaction, or modifies state mutations). Skip for fixes that don't change behavior (a typo, a calculation correction that doesn't change the data path). When generating a fast-track brief (upstream fix), do NOT update — the upstream workflow will update it after implementing changes.
 
-Do NOT update process_flow.md for fixes that don't change flow behavior (e.g., fixing a typo, correcting a calculation that doesn't change the data path). Do NOT rewrite the Overview or restructure the document. When generating a fast-track brief (upstream fix), do NOT update process_flow.md — the upstream workflow will update it after implementing changes.
+- **Enuncia context**: update `docs/project_notes/project_map.md` — refine ONLY the affected `## Capabilities` slice or `## Component Reference` entries, at the map's existing terseness. Never touch `## Project North Star` or `## Branch Goals`, and do not stamp the truth-window line (that belongs to the pipeline phases).
+- **Classic context**: if `{context_path}/process_flow.md` exists, update ONLY the specific flow section affected by the fix, add an entry to the Flow History table (`| [YYYY-MM-DD] | Debugger | [What changed] | [Fix for: brief issue description] |`), and add or update the Known Fragile Areas section if the investigation revealed a fragile pattern. Do NOT rewrite the Overview or restructure the document.
 
 **Save Intuition memory** — When the investigation reveals something with cross-conversation value, save a memory file to `C:\Users\tgoodington\.claude\projects\C--Claude-Projects-Intuition\memory\`:
 
@@ -504,7 +511,7 @@ If "done" → close.
 
 When an issue's root cause is upstream (plan or design was wrong) or the best fix requires architectural adjustment beyond the debugger's implementation authority, generate a brief designed to be fast-track eligible.
 
-The debugger's diagnostic work IS the research that prompt/outline phases would normally perform. Carry that intelligence forward.
+The debugger's diagnostic work IS the research the early workflow phases would normally perform (discovery/compose on Enuncia; prompt/outline on classic). Carry that intelligence forward.
 
 **Write to `{context_path}/debugger_brief.md`:**
 
@@ -522,18 +529,18 @@ The debugger's diagnostic work IS the research that prompt/outline phases would 
 - **Causal chain**: [full chain from investigation]
 
 ## Scope
-[1-4 specific, bounded tasks needed — written as outline-ready items]
+[1-4 specific, bounded tasks needed — written as decomposition-ready items]
 
 Each task:
 - **Task N**: [title]
   - Description: [what needs to change]
   - Acceptance criteria: [how to verify]
-  - Depth: Light
-  - Rationale: [why Light — the debugger already analyzed this thoroughly]
+  - Sizing: small — express track (Enuncia) / Light depth (classic)
+  - Rationale: [why it's small — the debugger already analyzed this thoroughly]
 
 ## Constraints
 - MUST preserve: [interfaces, behaviors, contracts that cannot change]
-- MUST NOT violate: [list any [USER] decisions from decisions.json]
+- MUST NOT violate: [list any [USER] decisions — from tasks.json (Enuncia) or decisions.json (classic)]
 - Security considerations: [from five-lens analysis]
 - Dependent code: [files/modules that must remain compatible]
 
@@ -546,7 +553,8 @@ Each task:
 
 **After writing the brief:**
 - Update `.project-memory-state.json`: Do NOT change `status` from `"complete"`. The brief is a recommendation, not a state transition. The user decides when to act on it.
-- Tell the user: "I've written a fast-track brief at `{context_path}/debugger_brief.md`. It's scoped to [N] tasks, all Light depth — should be eligible for fast track when you run it through `/intuition-start`. The diagnostic evidence is included so the workflow won't repeat this investigation."
+- Tell the user (Enuncia context): "I've written a fast-track brief at `{context_path}/debugger_brief.md`, scoped to [N] small tasks. Run `/intuition-enuncia-handoff` to branch this work — it should triage as a focused change (express track). The diagnostic evidence is included so the workflow won't repeat this investigation."
+- Tell the user (classic context): "I've written a fast-track brief at `{context_path}/debugger_brief.md`. It's scoped to [N] tasks, all Light depth — should be eligible for fast track when you run it through `/intuition-start`. The diagnostic evidence is included so the workflow won't repeat this investigation."
 
 ---
 

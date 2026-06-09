@@ -32,15 +32,15 @@ A simple change shouldn't require a 17-step pipeline. A complex project shouldn'
 
 **Plans strategically** — Maps stakeholders, evaluates options, resolves architectural decisions, and produces an executable outline with tasks, dependencies, and acceptance criteria.
 
-**Assembles expertise** — Matches tasks to domain specialists from a registry, checks prerequisites, and presents the team for user confirmation.
+**Assembles expertise** — Brings the right knowledge to each piece of work: format-specific producers own how deliverables get rendered, researcher agents gather codebase and current-landscape facts, and domain specialist profiles are pulled in as design lenses when a slice sits squarely in their territory.
 
-**Explores deeply** — Each specialist researches the problem space, surfaces assumptions and decisions, gets user input where needed, and produces a detailed blueprint.
+**Explores deeply** — The design phase researches each group of related tasks — codebase patterns, technology options, current library landscape — surfaces decisions to the user according to their stated decision posture, and enriches every task into a spec a producer can build from without guessing.
 
-**Produces deliverables** — Format-specific producers (code, documents, spreadsheets, presentations, forms, data files) execute against blueprints with three-layer review: specialist domain review, builder verification against acceptance criteria, and mandatory security review.
+**Produces deliverables** — Format-specific producers (code, UI, documents, spreadsheets, presentations, forms, data files) execute against enriched specs with layered review: builder verification against acceptance criteria and mandatory security review for anything that runs.
 
-**Guards the vision** — After all specialist designs are complete, a vision review checks whether the blueprints collectively deliver the Commander's Intent. It catches coverage gaps, seam gaps between specialists, intent drift, and inconsistencies — problems that no individual specialist would notice because each one's scope is correct. The build report traces every success criterion and non-negotiable to the produced output.
+**Guards the vision** — A goal hierarchy anchors every phase: the Project North Star (authored once at discovery, held in the project map), the Branch Goal for branch work, and each skill's own goal. Every phase loads all three at activation and must pass an alignment check before routing — and at the compose and design gates that check is performed by an independent reviewer, not the author grading its own work. Verification closes the loop by walking the live system against the North Star.
 
-**Tests what was built** — When code is produced, designs a test strategy, creates tests, runs them, fixes what it can, and escalates what it can't.
+**Tests what was built** — Scaled to the work: full-track code projects get authored test suites covering logic-bearing slices, run during build and again at verification; express-track changes rely on live walkthrough, and the final report states which regression net exists.
 
 ## What the Framework Does Not Do
 
@@ -51,18 +51,27 @@ A simple change shouldn't require a 17-step pipeline. A complex project shouldn'
 
 ## Architecture in Brief
 
+The primary workflow is the Enuncia pipeline:
+
 ```
-Prompt → Outline → Assemble → Detail (per specialist) → Build → Test → Complete
+Discovery → Compose → Design → Execute → Verify
 ```
+
+Discovery establishes the foundation (who, where, what, why — the North Star). Compose maps stakeholder experience slices and decomposes them into producer-ready tasks. Design decides how it gets built and enriches every task into a spec. Execute delegates production to format-specific producers with layered review. Verify gets the system online and walks every interaction surface as a real user.
+
+A **track** signal scales the process to the work: focused changes run express (compressed discovery, design folded into compose when there's no genuine technical decision, scoped verification); substantial work runs the full pipeline. After the first build completes, new work happens on **branches** — each with its own goal at the same altitude as the Project North Star.
 
 - **Skills** are slash commands that run in the main conversation. They handle multi-turn dialogue and orchestrate the workflow.
 - **Agents** are subprocesses spawned by skills for specific tasks — research, production, review. They run in isolation and return results.
-- **Specialists** carry domain expertise. They don't run directly — the detail skill loads their knowledge into agents that do the exploration and specification work.
-- **Producers** handle output format. A code-writer produces code. A document-writer produces .docx files. A presentation-creator produces .pptx files. Specialists decide what to build; producers decide how to render it.
+- **Specialists** carry domain expertise. They don't run directly — the design phase pulls their profiles in as research lenses when a slice group sits in their domain (the classic pipeline's detail phase loads them wholesale).
+- **Producers** handle output format. A code-writer produces code. A document-writer produces .docx files. A presentation-creator produces .pptx files. The pipeline decides what to build; producers decide how to render it.
+- **The project map** is the living architecture document: it holds the North Star and Branch Goals, the capabilities by experience slice, the component reference, and the operational foundation. Every phase reads it at activation and leaves it accurate — verification reconciles it against the real code, and a truth-window line says what the map reflects and when it was last checked against reality.
 - **State** tracks where the project is. Each skill updates state when it finishes and routes to the next step. No central coordinator needed for the standard flow.
+
+The classic pipeline (`Prompt → Outline → Assemble → Detail → Build → Test`) remains installed for compatibility but is not the recommended path.
 
 ## The User Experience We're After
 
-You type `/intuition-start`. It tells you where you are and what's next. You follow the thread. Along the way, the framework asks you the questions that actually matter — not busywork questions, not confirmation theater, but genuine decision points where your input changes the outcome. Between those moments, the team works. At the end, you have deliverables that match what you asked for, built by specialists who understood the domain.
+You type `/intuition-enuncia-start`. It opens with a glanceable picture of your project pulled from the map, tells you where you are, and what's next. You follow the thread. Along the way, the framework asks you the questions that actually matter — not busywork questions, not confirmation theater, but genuine decision points where your input changes the outcome. Between those moments, the team works. At the end, you have deliverables that match what you asked for, built by specialists who understood the domain.
 
 It should feel like having a capable team that speaks your language, respects your time, and delivers professional work.

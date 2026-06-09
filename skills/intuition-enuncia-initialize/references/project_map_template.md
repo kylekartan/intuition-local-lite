@@ -1,5 +1,9 @@
 # Project Map
 
+_Reflects: scaffold · Reconciled with code: never_
+
+<!-- Truth-window line. Every pipeline skill that writes this map updates the "Reflects" half with its phase name and today's date. Verify's Map Integrity Pass sets "Reflects: verified" and stamps "Reconciled with code". Until reconciled, sections below describe the design, not necessarily the running system. -->
+
 ## Project North Star
 [Populated by trunk discovery. The outcome this project is held to — specific about what "good" looks like, flexible about the how. Every Enuncia skill, on every branch, loads this at activation and checks its output against it before presenting.
 
@@ -44,4 +48,3 @@ Altitude rules for this section:
 - Decisions → `docs/project_notes/decisions.md`
 - Config, credentials, URLs → `docs/project_notes/key_facts.md`
 - Work log → `docs/project_notes/issues.md`
-- Map evolution by phase → `docs/project_notes/map_history.md`
