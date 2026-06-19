@@ -167,7 +167,17 @@ With the root cause identified, evaluate through EVERY lens:
 **Architectural Alignment:**
 - Re-read the planning artifacts loaded in Step 3 — the discovery brief's goals/North Star and enriched tasks.json (Enuncia), or the outline goals and design specs (classic). Does the root cause reveal a conflict with the system's design intent?
 - Does the affected code follow the patterns established elsewhere, or is it an outlier?
-- Cross-reference `docs/project_notes/decisions.md` — does the issue violate any architectural decisions?
+- **Recall prior decisions across ALL contexts.** Step 3 loaded only the active context's `decisions.md` and local files. Spawn an `intuition-memory-retriever` agent via the Task tool to reach decisions and rationale made in *other branches and archived work* that bear on this root cause:
+  ```
+  QUERY: <one-line root-cause description + the subsystem/interface it touches>
+  CALLER: debugger
+  INTENT: decision-rationale
+  SCOPE: all
+  ```
+  Act on the result:
+  - **Not found** → record "no prior decision governs this area" as a finding. The fix isn't fighting a ratified decision — not a blocker.
+  - **Found, no conflict** → note the governing decision so the fix stays consistent with it.
+  - **Conflict** → if the contradicted decision is **director-ratified** (the retriever's `## CONFLICTS` marks it so: populated `user_input`/`user_override`, or an ADR `Status: Approved`), you MUST escalate to the user before proposing any fix that breaks it. If the conflict is only with an autonomous (`tier: SILENT`) decision, carry it as a weighted five-lens note — no hard stop.
 
 **Security:**
 - Does the affected code handle user input, authentication, authorization, or sensitive data?

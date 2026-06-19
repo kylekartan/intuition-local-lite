@@ -216,6 +216,24 @@ For each group, determine:
 - **Interfaces**: How does this group's output connect to other groups? What data flows between them?
 - **Patterns**: What design patterns apply? What conventions from the codebase (or the project's chosen stack) should be followed?
 
+### 3b.1. Recall Prior Decisions (internal precedent)
+
+Before locking a decision that plausibly has precedent — a stack choice, an architectural pattern, an interface shape an earlier branch may already have settled — recall what the project already decided and why. Spawn an `intuition-memory-retriever` agent via the Task tool:
+
+```
+QUERY: <the specific technical/architecture choice under consideration>
+CALLER: design
+INTENT: decision-rationale
+SCOPE: all
+```
+
+Apply the result:
+- **Found** → fold the prior rationale into your decision and cite it when you present the group in 3e ("we chose Postgres in branch X because Y — keeping it for consistency"). Don't silently re-decide what's already settled.
+- **Conflict** → the user is about to override a prior ratified decision. Surface it as part of the decision in 3e; design's job is to route decisions per posture, and a contradiction of an earlier ratified call is exactly what the user should weigh.
+- **Not found** → proceed normally.
+
+Keep this **per-decision, not per-group** — only when a decision plausibly has precedent. Don't spawn a retriever for every task. This is the *internal-precedent* check; 3b.5 below is the *external-landscape* check — different jobs.
+
 ### 3b.5. Verify Against Current Landscape
 
 After making initial design decisions, spawn `intuition-web-researcher` to verify load-bearing technical choices against the current landscape — library currency, deprecation status, alternatives, current best practices.

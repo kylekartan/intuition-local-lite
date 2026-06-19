@@ -39,6 +39,10 @@ Project memory is maintained in `docs/project_notes/` for consistency across ses
 - Verify the proposed approach doesn't conflict with past choices
 - If it does conflict, acknowledge the existing decision and explain why a change is warranted
 
+**To recall past decisions, bugs, or facts — including from other branches or archived work:**
+- Run `/intuition-recall <question>` — it searches all of project memory (trunk, every branch, and `archive/`) and returns a cited answer, or says so honestly when nothing is found.
+- This reaches context that manually reading the active context's files would miss.
+
 **When encountering errors or bugs:**
 - Search `docs/project_notes/bugs.md` for similar issues
 - Apply known solutions if found

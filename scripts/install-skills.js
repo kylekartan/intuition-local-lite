@@ -67,7 +67,9 @@ const skills = [
   'intuition-enuncia-design',
   'intuition-enuncia-execute',
   'intuition-enuncia-verify',
-  'intuition-enuncia-handoff'
+  'intuition-enuncia-handoff',
+  // Utilities (v11.11)
+  'intuition-recall'
 ];
 
 // Domain specialist profiles to install (v9) — scanned dynamically
@@ -265,6 +267,7 @@ try {
     log(`  /intuition-agent-advisor  - Expert advisor on building custom agents`);
     log(`  /intuition-skill-guide    - Expert advisor on building custom skills`);
     log(`  /intuition-implement      - Post-test project integration`);
+    log(`  /intuition-recall         - Recall past decisions/facts from project memory (cited)`);
     log(`  /intuition-update         - Check for and install package updates`);
     log(``);
     log(`Domain specialists (${specialists.length}):`);

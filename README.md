@@ -65,6 +65,7 @@ Run `/clear` before each phase skill to keep context clean.
 |-------|-------|---------|
 | `/intuition-meander` | opus | Thought partner — reason through problems collaboratively |
 | `/intuition-think-tank` | opus | Rapid expert-panel analysis of documents, ideas, or proposals |
+| `/intuition-recall` | sonnet | Recall past decisions, bugs, or facts from project memory — cited, cross-branch and archive-aware |
 
 ### Advisory
 
