@@ -207,17 +207,18 @@ Present the readiness checklist via AskUserQuestion:
 ```
 Question: "[The readiness checklist]
 
-Let's work through these one at a time. Which would you like to tackle first, or is anything already set up?"
+Is anything here already set up?"
 Header: "Getting It Running"
 ```
 
 ### STEP 5: ASSISTED SETUP
 
-Work through the checklist with the user interactively. For each item:
+Work through the checklist with the user interactively. For each item, choose one:
 
-- **If you can do it** (write config files, run migrations, generate boilerplate, set up .env): do it and confirm.
-- **If it requires their action** (portal configuration, credential creation, infrastructure provisioning): give exact step-by-step instructions and wait for confirmation.
-- **If it requires both**: do your part, then tell them exactly what's left.
+- **Do it.** You can, and no one would notice which way. Confirm in one line.
+- **Ask for a fact.** Only they know or hold it. Ask for the fact, never for a method.
+- **Hand over the action.** Only they can do it. Exact steps, then wait.
+- **Ask for a call.** It changes what someone would experience or risk. Phrase it as that difference.
 
 After each item is addressed, try to verify it works:
 - After database setup: try connecting and running a basic query
@@ -237,7 +238,7 @@ Run the start/dev command for the application. Monitor the output for errors.
 If the app fails to start:
 1. Read the error output carefully
 2. Diagnose the root cause
-3. Fix it (or help the user fix it if it requires their action)
+3. Fix it. Route blockers as in Step 5.
 4. Try again
 5. Repeat until the app starts successfully
 

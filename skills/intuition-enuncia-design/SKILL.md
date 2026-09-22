@@ -251,18 +251,14 @@ The user sees the refined recommendation in 3e, not the research process or the 
 
 ### 3c. Decision Routing
 
-Check the discovery brief's Decision Posture and route decisions accordingly:
+For each decision in this group, choose one:
 
-- **"Creative choices"**: Surface decisions about UI layout, user flows, output format, naming, language — anything the stakeholder sees.
-- **"Technical choices"**: Surface decisions about architecture, technology selection, data structures, API design — anything about how it's built.
-- **"Both"**: Surface all significant decisions.
-- **"Just flag surprises"**: Only surface decisions that are unusual, risky, or would surprise the user.
+- **Decide silently.** No one would notice, and the posture leaves it to you.
+- **Inform.** Posture gives the user visibility but no stakeholder would notice. One line on what you chose and why, no question.
+- **Ask.** A stakeholder would experience or risk the difference. Phrase it as what each path means for them, never as a menu of technologies.
+- **Ask regardless of posture.** It cannot be undone, or it puts the user at risk.
 
-When surfacing a decision, explain it in plain language:
-- What the decision is
-- What the options are
-- What you recommend and why
-- What the user would experience differently depending on the choice
+Posture sets whose call it is: Creative — what a stakeholder sees or reads; Technical — how it's built; Both — all; Just flag surprises — only the last kind above.
 
 Accept their answer and move on. Do not re-litigate.
 
